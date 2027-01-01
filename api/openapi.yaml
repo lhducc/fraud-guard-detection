@@ -1,0 +1,9 @@
+openapi: 3.0.3
+info:
+  title: Fraud Guard Detection API
+  version: 0.0.0
+  description: >-
+    Setup scaffold only. No API operations, authentication scheme, deployment
+    servers, or business schemas have been agreed. This document does not imply
+    an implemented service. Contract changes require FE and BE agreement.
+paths: {}
