@@ -1,0 +1,84 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { LoginPage, RegisterPage } from "./account-page";
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", vi.fn());
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState({}, "", "/");
+});
+function actions() {
+  const user = userEvent.setup();
+  return {
+    user,
+    click: (name: string) => user.click(screen.getByRole("button", { name })),
+    fill: (label: string, text: string) =>
+      user.type(screen.getByLabelText(label), text),
+  };
+}
+
+test("verifies registration and checks workspace address before preview", async () => {
+  const { user, click, fill } = actions();
+  render(<RegisterPage />);
+  await fill("Họ và tên", "Anh");
+  await fill("Email", "anh@example.com");
+  await fill("Mật khẩu", "example1");
+  await fill("Xác nhận mật khẩu", "example");
+  await click("Tạo tài khoản");
+  expect(await screen.findByText("Hai mật khẩu chưa khớp.")).toBeVisible();
+  await fill("Xác nhận mật khẩu", "1");
+  await click("Tạo tài khoản");
+  await click("Gửi lại mã");
+  await fill("Mã xác thực", "123456");
+  await click("Xác nhận");
+  expect(screen.getByRole("alert")).toHaveTextContent("Mã chưa đúng");
+  await user.clear(screen.getByLabelText("Mã xác thực"));
+  await fill("Mã xác thực", "123457");
+  await click("Xác nhận");
+  await fill("Tên doanh nghiệp", "Minh An");
+  await user.selectOptions(
+    screen.getByLabelText("Lĩnh vực hoạt động"),
+    "Dịch vụ",
+  );
+  await user.selectOptions(screen.getByLabelText("Quy mô nhân sự"), "1–10");
+  await fill("Địa chỉ không gian làm việc", "an-phat");
+  await click("Tạo doanh nghiệp");
+  expect(await screen.findByText(/Tên này đã được dùng/)).toBeVisible();
+  await fill("Địa chỉ không gian làm việc", "-2");
+  await click("Tạo doanh nghiệp");
+  expect(await screen.findByText("an-phat-2.fraudguard.top")).toBeVisible();
+  expect(screen.getByText("Chủ doanh nghiệp")).toBeVisible();
+});
+
+test("invited member confirms the assigned role", async () => {
+  window.history.replaceState({}, "", "/login?invite=demo");
+  const { click, fill } = actions();
+  render(<LoginPage />);
+  expect(screen.getByLabelText("Email")).toHaveAttribute("readonly");
+  await fill("Mật khẩu", "example1");
+  await click("Đăng nhập");
+  await click("Chấp nhận lời mời");
+  expect(screen.getByText("Chuyên viên phân tích")).toBeVisible();
+});
+
+test("returns from simulated password recovery with empty password", async () => {
+  const { click, fill } = actions();
+  render(<LoginPage />);
+  await fill("Email", "anh@example.com");
+  await click("Quên mật khẩu?");
+  await click("Gửi mã xác thực");
+  await fill("Mã xác thực", "123456");
+  await click("Xác nhận");
+  await fill("Mật khẩu mới", "example1");
+  await fill("Xác nhận mật khẩu", "example1");
+  await click("Đặt lại mật khẩu");
+  await click("Về đăng nhập");
+  expect(screen.getByLabelText("Mật khẩu")).toHaveValue("");
+  await fill("Mật khẩu", "example1");
+  await click("Đăng nhập");
+  await click("Công ty Hoàng Gia Chủ doanh nghiệp");
+  expect(screen.getByText("hoang-gia.fraudguard.top")).toBeVisible();
+});

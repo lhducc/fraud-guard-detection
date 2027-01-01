@@ -128,6 +128,19 @@
 .fg-pause:active {
   transform: scale(0.97);
 }
+.fg-account-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 26px);
+  font-weight: 500;
+  font-size: 15px;
+}
+.fg-account-links > a:first-child {
+  line-height: 44px;
+}
+.fg-account-links > a:first-child:hover {
+  color: var(--ice);
+}
 .fg-header-cta {
   font-size: 15px;
   padding: 0 21px;
@@ -542,6 +555,10 @@
   }
 }
 @media (max-width: 900px) {
+  .fg-account-links {
+    margin-left: auto;
+    font-size: 14px;
+  }
   .fg .wrap {
     width: 88%;
   }
@@ -663,6 +680,13 @@
   }
 }
 @media (max-width: 540px) {
+  .fg-account-links {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .fg-header .fg-brand {
+    font-size: 18px;
+  }
   .fg .wrap {
     width: 90%;
   }
@@ -723,6 +747,19 @@
   }
 }
 @media (max-width: 360px) {
+  .fg-header .fg-brand {
+    font-size: 16px;
+  }
+  .fg-header .fg-header-cta {
+    padding: 0 7px;
+  }
+  .fg-account-links {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .fg-header .fg-menu {
+    width: 36px;
+  }
   .fg-header {
     gap: 4px;
   }
