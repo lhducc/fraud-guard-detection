@@ -1,0 +1,21 @@
+name: Contract and infrastructure
+on:
+  push:
+    paths: ['api/**', 'infra/**', '.github/workflows/api-contract-ci.yml']
+  pull_request:
+    paths: ['api/**', 'infra/**', '.github/workflows/api-contract-ci.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/compose.yaml config --quiet
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: ./mvnw -B -ntp generate-sources
+        working-directory: backend

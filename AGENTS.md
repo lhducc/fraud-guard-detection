@@ -3,7 +3,7 @@
 ## Read before working
 
 1. Read this file and inspect the working tree, current branch, and existing changes.
-2. Open the [shared context repository](https://github.com/lhducc/fraud-guard-detection-context) and follow its AGENTS.md reading order.
+2. Open the [shared context repository](https://github.com/lhducc/fraud-guard-detection-context) and follow its AGENTS.md reading order. While main is absent use the task's linked context revision or matching context branch. The initial setup branch alone lacks subsequent decisions.
 3. Read the assigned task and record the code and context revisions used. If context is unavailable, report the access blocker instead of guessing requirements.
 4. Read api/openapi.yaml for any API work and use the contract revision agreed in the task.
 
@@ -19,6 +19,9 @@ Use confirmed, current decisions without asking the user to repeat them. Ask onl
 - If main does not exist, publish the setup task branch and report that PR creation is blocked. Do not initialize main as an exception.
 
 ## Documentation and API
+
+- Backend modules must use Controller → Service interface → ServiceImpl → Repository, including simple CRUD. Never inject implementations or repositories into controllers. Run the architecture tests with Maven verify.
+- Frontend code lives by feature. Use shared tokens and Storybook components. Read the relevant guide and approved business rules before implementing features.
 
 - Keep durable project context in the shared context repository. Update existing documents before creating new ones. Keep scratch notes outside tracked project files.
 - Keep the authoritative API specification here; do not duplicate it in the context repository.

@@ -1,0 +1,15 @@
+**/target/
+**/node_modules/
+**/dist/
+**/storybook-static/
+**/coverage/
+frontend/src/api/generated/
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+.vscode/
+*.log
+.DS_Store
+*.tsbuildinfo
