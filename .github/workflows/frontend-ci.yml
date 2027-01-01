@@ -1,0 +1,30 @@
+name: Frontend
+on:
+  push:
+    paths: ['frontend/**', 'api/**', '.github/workflows/frontend-ci.yml']
+  pull_request:
+    paths: ['frontend/**', 'api/**', '.github/workflows/frontend-ci.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm exec prettier --check src
+      - run: pnpm test
+      - run: pnpm build-storybook
