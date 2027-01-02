@@ -30,7 +30,7 @@ const sample = (id: string) => initialCases().find((c) => c.id === id)!;
 
 test("rejecting needs a reason, then moves the case out of the queue", async () => {
   const user = userEvent.setup();
-  mount("/admin");
+  mount("/admin/verifications");
   await user.click(
     await screen.findByRole("link", { name: /Sông Xanh/ }, slow),
   );
@@ -60,7 +60,7 @@ test("rejecting needs a reason, then moves the case out of the queue", async () 
 
 test("search and state filters narrow the list and can be cleared", async () => {
   const user = userEvent.setup();
-  const router = mount("/admin?view=queue&state=info");
+  const router = mount("/admin/verifications?view=queue&state=info");
   expect(await screen.findByText(/Bắc Hà/, {}, slow)).toBeVisible();
   expect(screen.queryByText(/Sông Xanh/)).toBeNull();
   await user.type(screen.getByLabelText("Tìm doanh nghiệp"), "sông xanh");
@@ -70,7 +70,7 @@ test("search and state filters narrow the list and can be cleared", async () => 
 }, 20000);
 
 test("a case without documents offers no decision", async () => {
-  mount("/admin/cases/HS-0239");
+  mount("/admin/verifications/HS-0239");
   expect(
     await screen.findByText(/chưa nộp giấy tờ nên chưa thể/, {}, slow),
   ).toBeVisible();
@@ -97,3 +97,58 @@ test("post-review keeps the automatic approval in the history", () => {
   expect(viewOf(reopened)).toBe("queue");
   expect(viewOf(decide(reopened, "approve", ""))).toBe("resolved");
 });
+
+test("suspending a workspace is recorded in the activity log", async () => {
+  const user = userEvent.setup();
+  mount("/admin/organizations");
+  await user.click(await screen.findByRole("link", { name: /Lá Phong/ }, slow));
+  await user.click(
+    await screen.findByRole("button", { name: "Tạm ngưng workspace" }, slow),
+  );
+  await user.type(screen.getByLabelText("Lý do tạm ngưng"), "Nghi giả mạo");
+  await user.click(
+    screen.getByRole("button", { name: /Tạm ngưng workspace: .*Lá Phong/ }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Khôi phục workspace" }),
+  ).toBeVisible();
+  await user.click(screen.getByRole("link", { name: "Nhật ký hoạt động" }));
+  await screen.findByRole("heading", { name: "Nhật ký hoạt động" }, slow);
+  expect(screen.getByText("Nghi giả mạo")).toBeVisible();
+}, 20000);
+
+test("a plan needs a unique name, then can be created and edited", async () => {
+  const user = userEvent.setup();
+  mount("/admin/plans/new");
+  await user.type(await screen.findByLabelText("Tên gói", {}, slow), "cơ bản");
+  await user.type(screen.getByLabelText(/Giá mỗi tháng/), "150000");
+  await user.type(screen.getByLabelText(/Số thành viên/), "0");
+  await user.type(screen.getByLabelText(/Số dòng/), "50000");
+  await user.click(screen.getByRole("button", { name: "Tạo gói" }));
+  expect(await screen.findByText("Tên gói này đã có.")).toBeVisible();
+  expect(screen.getByText("Nhập số từ 1 trở lên.")).toBeVisible();
+  await user.clear(screen.getByLabelText("Tên gói"));
+  await user.type(screen.getByLabelText("Tên gói"), "Khởi động");
+  await user.clear(screen.getByLabelText(/Số thành viên/));
+  await user.type(screen.getByLabelText(/Số thành viên/), "2");
+  await user.click(screen.getByRole("button", { name: "Tạo gói" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Khởi động" }, slow),
+  );
+  const seats = await screen.findByLabelText(/Số thành viên/, {}, slow);
+  await user.clear(seats);
+  await user.type(seats, "4");
+  await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  expect(await screen.findByText("Số thành viên: 2 → 4")).toBeVisible();
+}, 20000);
+
+test("overview figures match the lists they open", async () => {
+  mount("/admin");
+  const card = await screen.findByRole(
+    "link",
+    { name: /^Hồ sơ chờ duyệt ?2$/ },
+    slow,
+  );
+  expect(card).toHaveAttribute("href", expect.stringContaining("state=review"));
+  expect(initialCases().filter((c) => stateOf(c) === "review")).toHaveLength(2);
+}, 10000);

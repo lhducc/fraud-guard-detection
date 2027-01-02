@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import {
   Link,
   Outlet,
@@ -7,9 +7,14 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import {
+  Building2,
   ClipboardCheck,
+  CreditCard,
   FolderCheck,
+  History,
+  House,
   LogOut,
+  Package,
   ScanSearch,
   type LucideIcon,
 } from "lucide-react";
@@ -31,38 +36,72 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  decide,
-  initialCases,
-  stateOf,
-  viewNames,
-  viewOf,
-  views,
-  type View,
-} from "./cases";
-import { CasesContext, useCases, type Cases } from "./cases-context";
+import { stateOf, viewNames, viewOf, views, type View } from "./cases";
+import { AdminContext, useAdmin, useAdminStore } from "./store";
 import "@fontsource-variable/geist";
 import "@/styles/workspace.css";
 
+type Item = {
+  label: string;
+  icon: LucideIcon;
+  to: string;
+  view?: View;
+  count?: number;
+};
 const icons: Record<View, LucideIcon> = {
   queue: ClipboardCheck,
   "post-review": ScanSearch,
   resolved: FolderCheck,
 };
+const operations: Item[] = [
+  { label: "Doanh nghiệp", icon: Building2, to: "/admin/organizations" },
+  { label: "Gói dịch vụ", icon: Package, to: "/admin/plans" },
+  { label: "Thanh toán", icon: CreditCard, to: "/admin/payments" },
+  { label: "Nhật ký hoạt động", icon: History, to: "/admin/activity" },
+];
 const tip = (children: string) => ({ children, className: "db-theme" });
 
-function AdminSidebar({ current }: { current?: View }) {
-  const { cases } = useCases();
-  const { setOpenMobile } = useSidebar();
-  const path = useLocation({ select: (l) => l.href });
-  useEffect(() => setOpenMobile(false), [path, setOpenMobile]);
+function useGroups(): { title?: string; items: Item[] }[] {
+  const { cases } = useAdmin();
   // Only work that still needs an administrator gets a number.
-  const outstanding: Partial<Record<View, number>> = {
-    queue: cases.filter((c) => stateOf(c) === "review").length,
-    "post-review": cases.filter((c) =>
-      ["pending", "flagged"].includes(stateOf(c)),
-    ).length,
+  const outstanding: Partial<Record<View, string[]>> = {
+    queue: ["review"],
+    "post-review": ["pending", "flagged"],
   };
+  return [
+    { items: [{ label: "Tổng quan", icon: House, to: "/admin" }] },
+    {
+      title: "Xác minh doanh nghiệp",
+      items: viewNames.map((view) => ({
+        label: views[view].title,
+        icon: icons[view],
+        to: "/admin/verifications",
+        view,
+        count: cases.filter((c) => outstanding[view]?.includes(stateOf(c)))
+          .length,
+      })),
+    },
+    { title: "Vận hành", items: operations },
+  ];
+}
+function useIsCurrent() {
+  const { cases } = useAdmin();
+  const path = useLocation({ select: (l) => l.pathname });
+  const { caseId } = useParams({ strict: false }) as { caseId?: string };
+  const search = useSearch({ strict: false }) as { view?: View };
+  const open = cases.find((c) => c.id === caseId);
+  const view = caseId ? open && viewOf(open) : (search.view ?? "queue");
+  return (item: Item) =>
+    item.to === "/admin"
+      ? path.replace(/\/$/, "") === "/admin"
+      : path.startsWith(item.to) && (!item.view || item.view === view);
+}
+
+function AdminSidebar() {
+  const { setOpenMobile } = useSidebar();
+  const href = useLocation({ select: (l) => l.href });
+  const isCurrent = useIsCurrent();
+  useEffect(() => setOpenMobile(false), [href, setOpenMobile]);
   return (
     <Sidebar variant="inset" collapsible="icon" className="db-theme">
       <SidebarHeader>
@@ -72,7 +111,7 @@ function AdminSidebar({ current }: { current?: View }) {
               asChild
               className="h-10 group-data-[collapsible=icon]:p-1!"
             >
-              <Link to="/admin" search={{ view: "queue" }}>
+              <Link to="/admin">
                 <img src="/mark.svg" alt="" className="size-6 shrink-0" />
                 <span className="text-base font-semibold text-white">
                   Fraud Guard
@@ -84,41 +123,43 @@ function AdminSidebar({ current }: { current?: View }) {
       </SidebarHeader>
       <SidebarContent>
         <nav aria-label="Quản trị nền tảng">
-          <SidebarGroup>
-            <SidebarGroupLabel>Xác minh doanh nghiệp</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {viewNames.map((view) => {
-                  const Icon = icons[view];
-                  const count = outstanding[view];
-                  return (
-                    <SidebarMenuItem key={view}>
-                      <SidebarMenuButton
-                        asChild
-                        className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground max-md:h-10"
-                        isActive={view === current}
-                        tooltip={tip(views[view].title)}
-                      >
-                        <Link
-                          to="/admin"
-                          search={{ view }}
-                          aria-current={view === current ? "page" : undefined}
+          {useGroups().map(({ title, items }) => (
+            <SidebarGroup key={title ?? "home"}>
+              {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {items.map((item) => {
+                    const { label, icon: Icon, to, view, count } = item;
+                    const current = isCurrent(item);
+                    return (
+                      <SidebarMenuItem key={label}>
+                        <SidebarMenuButton
+                          asChild
+                          className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground max-md:h-10"
+                          isActive={current}
+                          tooltip={tip(label)}
                         >
-                          <Icon />
-                          <span>{views[view].title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                      {!!count && (
-                        <SidebarMenuBadge className="text-sidebar-foreground max-md:top-2.5">
-                          {count}
-                        </SidebarMenuBadge>
-                      )}
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+                          <Link
+                            to={to}
+                            search={view ? { view } : {}}
+                            aria-current={current ? "page" : undefined}
+                          >
+                            <Icon />
+                            <span>{label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                        {!!count && (
+                          <SidebarMenuBadge className="text-sidebar-foreground max-md:top-2.5">
+                            {count}
+                          </SidebarMenuBadge>
+                        )}
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </nav>
       </SidebarContent>
       <SidebarFooter>
@@ -140,26 +181,27 @@ function AdminSidebar({ current }: { current?: View }) {
     </Sidebar>
   );
 }
+function Breadcrumb() {
+  const isCurrent = useIsCurrent();
+  const current = useGroups()
+    .flatMap((group) => group.items)
+    .find(isCurrent);
+  return (
+    <div className="flex-1 truncate text-sm font-medium">
+      <span className="font-normal text-muted-foreground max-sm:hidden">
+        Quản trị nền tảng&nbsp; / &nbsp;
+      </span>
+      {current?.label ?? "Xác minh doanh nghiệp"}
+    </div>
+  );
+}
 
 export function AdminLayout() {
-  const [cases, setCases] = useState(initialCases);
-  const submit = useCallback<Cases["submit"]>((id, action, reason) => {
-    // TODO(API): verifications.decide - Record the decision, reason and reviewer, and reject stale case versions
-    if (!import.meta.env.DEV) return false;
-    setCases((all) =>
-      all.map((c) => (c.id === id ? decide(c, action, reason) : c)),
-    );
-    return true;
-  }, []);
-  const value = useMemo(() => ({ cases, submit }), [cases, submit]);
-  const { caseId } = useParams({ strict: false }) as { caseId?: string };
-  const search = useSearch({ strict: false }) as { view?: View };
-  const open = cases.find((c) => c.id === caseId);
-  const current = caseId ? open && viewOf(open) : (search.view ?? "queue");
+  const store = useAdminStore();
   return (
-    <CasesContext value={value}>
+    <AdminContext value={store}>
       <SidebarProvider className="db-theme text-foreground">
-        <AdminSidebar current={current} />
+        <AdminSidebar />
         <SidebarInset className="min-w-0">
           <header className="flex h-12 shrink-0 items-center gap-1 border-b px-4 lg:gap-2 lg:px-6">
             <SidebarTrigger className="-ml-1" aria-label="Menu" />
@@ -167,18 +209,13 @@ export function AdminLayout() {
               orientation="vertical"
               className="mx-2 data-[orientation=vertical]:h-4"
             />
-            <div className="flex-1 truncate text-sm font-medium">
-              <span className="font-normal text-muted-foreground max-sm:hidden">
-                Quản trị nền tảng&nbsp; / &nbsp;
-              </span>
-              Xác minh doanh nghiệp
-            </div>
+            <Breadcrumb />
           </header>
           <div className="@container/main flex flex-1 flex-col gap-4 p-4 md:gap-6 lg:p-6">
             <Outlet />
           </div>
         </SidebarInset>
       </SidebarProvider>
-    </CasesContext>
+    </AdminContext>
   );
 }

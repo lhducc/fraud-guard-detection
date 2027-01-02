@@ -1,3 +1,13 @@
+import {
+  adminActor,
+  day,
+  formatDate,
+  formatTime,
+  systemActor,
+  type Choice,
+  type Event,
+} from "./shared";
+
 export type CaseStatus =
   "review" | "info" | "waiting" | "verified" | "rejected" | "revoked";
 export type PostReview = "pending" | "flagged" | "confirmed" | "overturned";
@@ -6,12 +16,6 @@ export type Identity = {
   legalName: string;
   address: string;
   representative: string;
-};
-export type CaseEvent = {
-  at: number;
-  actor: string;
-  title: string;
-  reason?: string;
 };
 export type VerificationCase = {
   id: string;
@@ -31,7 +35,7 @@ export type VerificationCase = {
   postReview?: PostReview;
   deadline?: number;
   /** Newest first. Earlier entries are never changed or removed. */
-  events: CaseEvent[];
+  events: Event[];
 };
 
 export const outcomes = {
@@ -105,13 +109,7 @@ export function compare(item: VerificationCase) {
 export const unresolved = (item: VerificationCase) =>
   [...compare(item), ...item.checks].filter((c) => c.result !== "pass").length;
 
-type Action = {
-  label: string;
-  event: string;
-  field: string;
-  required: boolean;
-  shared?: boolean;
-  danger?: boolean;
+type Action = Choice & {
   apply: (item: VerificationCase) => Partial<VerificationCase>;
 };
 export const actions = {
@@ -210,7 +208,7 @@ export function decide(
     events: [
       {
         at,
-        actor: "Quản trị viên",
+        actor: adminActor,
         title: action.event,
         reason: reason.trim() || undefined,
       },
@@ -219,21 +217,6 @@ export function decide(
   };
 }
 
-const day = 86_400_000;
-export const formatTime = (at: number) =>
-  new Date(at).toLocaleString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-export const formatDate = (at: number) =>
-  new Date(at).toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 export const isLate = (item: VerificationCase, now = Date.now()) =>
   (item.status === "waiting" || item.status === "info") &&
   item.deadline !== undefined &&
@@ -250,7 +233,7 @@ export function timing(item: VerificationCase, now = Date.now()) {
   return latest ? formatTime(latest.at) : "";
 }
 
-const system = "Hệ thống";
+const system = systemActor;
 const active = {
   label: "Tình trạng hoạt động",
   result: "pass",
@@ -417,7 +400,7 @@ function samples(now: number): VerificationCase[] {
       events: [
         {
           at: ago(2.5),
-          actor: "Quản trị viên",
+          actor: adminActor,
           title: "Yêu cầu bổ sung giấy tờ",
           reason:
             "Cần giấy ủy quyền của người đại diện cho người đăng ký tài khoản.",
@@ -482,7 +465,7 @@ function samples(now: number): VerificationCase[] {
       events: [
         {
           at: ago(2),
-          actor: "Quản trị viên",
+          actor: adminActor,
           title: "Chuyển điều tra",
           reason:
             "Người đăng ký không phải người đại diện và chưa có giấy ủy quyền.",
@@ -520,13 +503,46 @@ function samples(now: number): VerificationCase[] {
       events: [
         {
           at: ago(8),
-          actor: "Quản trị viên",
+          actor: adminActor,
           title: "Duyệt hồ sơ",
           reason: "Giấy chứng nhận khớp với thông tin khai báo.",
         },
         submitted(ago(10)),
         provisional(ago(12), "Nguồn tra cứu không có mã số thuế này."),
         registered(ago(12)),
+      ],
+    },
+    {
+      id: "HS-0212",
+      tax: "0401000352",
+      slug: "banh-moc-lan",
+      declared: { ...bakery, address: "9 Hùng Vương, Hải Châu, Đà Nẵng" },
+      applicant: {
+        name: "Trịnh Khánh An",
+        title: "Kế toán trưởng",
+        email: "an@example.com",
+      },
+      lookup: {
+        outcome: "found",
+        at: ago(40),
+        record: { ...bakery, address: "9 Hùng Vương, Hải Châu, Đà Nẵng" },
+      },
+      checks: [
+        active,
+        unique,
+        { ...authority, result: "pass", note: "Có giấy ủy quyền" },
+      ],
+      documents: [certificate(ago(39)), delegation(ago(39))],
+      status: "verified",
+      events: [
+        {
+          at: ago(38),
+          actor: adminActor,
+          title: "Duyệt hồ sơ",
+          reason: "Giấy ủy quyền và giấy chứng nhận hợp lệ.",
+        },
+        submitted(ago(39)),
+        registered(ago(40)),
       ],
     },
   ];

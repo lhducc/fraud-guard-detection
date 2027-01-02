@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -8,14 +8,11 @@ import {
   FileText,
   type LucideIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   actionOf,
   available,
   compare,
-  formatTime,
   isLate,
   outcomes,
   stateOf,
@@ -23,11 +20,12 @@ import {
   unresolved,
   viewOf,
   views,
-  type ActionName,
   type Result,
   type VerificationCase,
 } from "./cases";
-import { useCases } from "./cases-context";
+import { useAdmin } from "./store";
+import { Decision, History, Section } from "./parts";
+import { formatTime } from "./shared";
 import { StateBadge } from "./state-badge";
 
 const results: Record<Result, { icon: LucideIcon; color: string }> = {
@@ -44,25 +42,6 @@ function ResultLabel({ result, text }: { result: Result; text: string }) {
     </span>
   );
 }
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className="min-w-0 gap-4 py-5 shadow-xs">
-      <CardHeader className="px-4 sm:px-6">
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-4 text-sm sm:px-6">{children}</CardContent>
-    </Card>
-  );
-}
-
 function Comparison({ item }: { item: VerificationCase }) {
   const words = { pass: "Khớp", fail: "Lệch", unknown: "Chưa có dữ liệu" };
   return (
@@ -155,151 +134,9 @@ function Documents({ item }: { item: VerificationCase }) {
   );
 }
 
-function Decision({ item }: { item: VerificationCase }) {
-  const { submit } = useCases();
-  const [open, setOpen] = useState<ActionName>();
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
-  const field = useRef<HTMLTextAreaElement>(null);
-  const choices = available(item);
-  const action = open && actionOf(open);
-  const gaps = unresolved(item);
-  useEffect(() => {
-    if (open) field.current?.focus();
-  }, [open]);
-  function choose(name?: ActionName) {
-    setOpen(name);
-    setReason("");
-    setError("");
-    setSaved("");
-  }
-  function send(event: FormEvent) {
-    event.preventDefault();
-    if (!open || !action) return;
-    if (action.required && !reason.trim()) {
-      setError("Nhập " + action.field.toLocaleLowerCase("vi") + ".");
-      field.current?.focus();
-      return;
-    }
-    if (!submit(item.id, open, reason)) {
-      setError("Chưa lưu được quyết định. Vui lòng thử lại sau.");
-      return;
-    }
-    choose();
-    setSaved("Đã thêm vào lịch sử: " + action.event + ".");
-  }
-  return (
-    <Section title="Quyết định">
-      <p role="status" className={cn(saved && "mb-4 text-[#08784a]")}>
-        {saved}
-      </p>
-      {action ? (
-        <form noValidate onSubmit={send} className="grid gap-3">
-          {(open === "approve" || open === "confirm") && gaps > 0 && (
-            <p className="rounded-md bg-[#fff4e0] p-3 text-[#6b4000]">
-              Còn {gaps} mục lệch hoặc chưa xác định. Hãy xem lại trước khi xác
-              nhận.
-            </p>
-          )}
-          <div className="grid gap-1.5">
-            <label htmlFor="reason" className="font-medium">
-              {action.field}
-            </label>
-            <textarea
-              id="reason"
-              ref={field}
-              rows={4}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-base shadow-xs aria-invalid:border-destructive md:text-sm"
-              value={reason}
-              required={action.required}
-              aria-invalid={!!error}
-              aria-describedby="reason-note reason-error"
-              onChange={(e) => {
-                setReason(e.target.value);
-                setError("");
-              }}
-            />
-            <p id="reason-note" className="text-xs text-muted-foreground">
-              {action.shared
-                ? "Doanh nghiệp sẽ thấy nội dung này."
-                : "Chỉ quản trị viên thấy nội dung này."}
-            </p>
-            <p
-              id="reason-error"
-              role="alert"
-              className="text-destructive empty:hidden"
-            >
-              {error}
-            </p>
-          </div>
-          <Button
-            type="submit"
-            className={cn(
-              "h-auto min-h-11",
-              action.danger && "bg-destructive hover:bg-destructive/90",
-            )}
-          >
-            {action.label}: {item.declared.legalName}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => choose()}
-          >
-            Quay lại
-          </Button>
-        </form>
-      ) : choices.length ? (
-        <div className="grid gap-2">
-          {choices.map((name, index) => (
-            <Button
-              key={name}
-              variant={
-                index === 0 && !actionOf(name).danger ? "primary" : "outline"
-              }
-              className={cn(
-                "min-h-11",
-                actionOf(name).danger && "text-destructive",
-              )}
-              onClick={() => choose(name)}
-            >
-              {actionOf(name).label}
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-muted-foreground">
-          Doanh nghiệp chưa nộp giấy tờ nên chưa thể quyết định.
-        </p>
-      )}
-    </Section>
-  );
-}
-
-function History({ item }: { item: VerificationCase }) {
-  return (
-    <Section title="Lịch sử">
-      <ol className="grid gap-5 border-l pl-4">
-        {item.events.map(({ at, actor, title, reason }, index) => (
-          <li key={item.events.length - index} className="relative">
-            <i className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary" />
-            <p className="font-medium">{title}</p>
-            {reason && <p className="break-words">{reason}</p>}
-            <p className="text-xs text-muted-foreground">
-              {actor} · {formatTime(at)}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </Section>
-  );
-}
-
 export function CaseDetailPage() {
   const { caseId } = useParams({ strict: false }) as { caseId?: string };
-  const { cases } = useCases();
+  const { cases, submitCase } = useAdmin();
   const item = cases.find((c) => c.id === caseId);
   const name = item?.declared.legalName ?? "Không tìm thấy hồ sơ";
   useEffect(() => {
@@ -309,7 +146,7 @@ export function CaseDetailPage() {
   const view = item ? viewOf(item) : "queue";
   const back = (
     <Link
-      to="/admin"
+      to="/admin/verifications"
       search={{ view }}
       className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline max-md:min-h-11"
     >
@@ -327,6 +164,7 @@ export function CaseDetailPage() {
         </p>
       </>
     );
+  const gaps = unresolved(item);
   return (
     <>
       {back}
@@ -340,7 +178,14 @@ export function CaseDetailPage() {
           )}
           <StateBadge state={stateOf(item)} />
           <span>
-            {item.id} · {item.slug}.fraudguard.top
+            {item.id} ·{" "}
+            <Link
+              to="/admin/organizations/$slug"
+              params={{ slug: item.slug }}
+              className="text-primary hover:underline"
+            >
+              {item.slug}.fraudguard.top
+            </Link>
           </span>
           {(item.status === "waiting" || item.status === "info") && (
             <span
@@ -359,7 +204,21 @@ export function CaseDetailPage() {
           <Documents item={item} />
         </div>
         <div className="grid min-w-0 gap-4">
-          <Decision key={item.id} item={item} />
+          <Decision
+            key={item.id}
+            title="Quyết định"
+            target={item.declared.legalName}
+            choices={available(item).map((name) => ({
+              name,
+              ...actionOf(name),
+              warning:
+                (name === "approve" || name === "confirm") && gaps > 0
+                  ? `Còn ${gaps} mục lệch hoặc chưa xác định. Hãy xem lại trước khi xác nhận.`
+                  : undefined,
+            }))}
+            submit={(name, reason) => submitCase(item.id, name, reason)}
+            empty="Doanh nghiệp chưa nộp giấy tờ nên chưa thể quyết định."
+          />
           <Section title="Người đăng ký">
             <p className="font-medium">{item.applicant.name}</p>
             <p>{item.applicant.title}</p>
@@ -367,7 +226,7 @@ export function CaseDetailPage() {
               {item.applicant.email}
             </p>
           </Section>
-          <History item={item} />
+          <History events={item.events} />
         </div>
       </div>
     </>

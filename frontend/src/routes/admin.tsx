@@ -4,13 +4,16 @@ import {
   redirect,
   type AnyRootRoute,
 } from "@tanstack/react-router";
-import {
-  states,
-  viewNames,
-  type State,
-  type View,
-} from "@/features/admin/cases";
-import type { ListSearch } from "@/features/admin/case-list";
+import { viewNames } from "@/features/admin/cases";
+
+const text = (value: unknown) =>
+  value === undefined ? undefined : String(value as string);
+const filters = (search: Record<string, unknown>) => ({
+  state: text(search.state),
+  q: text(search.q),
+});
+const organizations = () => import("@/features/admin/organizations");
+const plans = () => import("@/features/admin/plans");
 
 export const adminRoute = (root: AnyRootRoute) => {
   const admin = createRoute({
@@ -25,15 +28,22 @@ export const adminRoute = (root: AnyRootRoute) => {
       "AdminLayout",
     ),
   });
+  const parent = { getParentRoute: () => admin };
   return admin.addChildren([
     createRoute({
-      getParentRoute: () => admin,
+      ...parent,
       path: "/",
-      validateSearch: (search: Record<string, unknown>): ListSearch => ({
-        view: viewNames.find((v) => v === search.view) as View | undefined,
-        state: Object.keys(states).find((s) => s === search.state) as
-          State | undefined,
-        q: search.q === undefined ? undefined : String(search.q as string),
+      component: lazyRouteComponent(
+        () => import("@/features/admin/overview"),
+        "OverviewPage",
+      ),
+    }),
+    createRoute({
+      ...parent,
+      path: "/verifications",
+      validateSearch: (search: Record<string, unknown>) => ({
+        view: viewNames.find((v) => v === search.view),
+        ...filters(search),
       }),
       component: lazyRouteComponent(
         () => import("@/features/admin/case-list"),
@@ -41,11 +51,50 @@ export const adminRoute = (root: AnyRootRoute) => {
       ),
     }),
     createRoute({
-      getParentRoute: () => admin,
-      path: "/cases/$caseId",
+      ...parent,
+      path: "/verifications/$caseId",
       component: lazyRouteComponent(
         () => import("@/features/admin/case-detail"),
         "CaseDetailPage",
+      ),
+    }),
+    createRoute({
+      ...parent,
+      path: "/organizations",
+      validateSearch: filters,
+      component: lazyRouteComponent(organizations, "OrganizationListPage"),
+    }),
+    createRoute({
+      ...parent,
+      path: "/organizations/$slug",
+      component: lazyRouteComponent(organizations, "OrganizationPage"),
+    }),
+    createRoute({
+      ...parent,
+      path: "/plans",
+      component: lazyRouteComponent(plans, "PlanListPage"),
+    }),
+    createRoute({
+      ...parent,
+      path: "/plans/$planId",
+      component: lazyRouteComponent(plans, "PlanPage"),
+    }),
+    createRoute({
+      ...parent,
+      path: "/payments",
+      validateSearch: filters,
+      component: lazyRouteComponent(
+        () => import("@/features/admin/payments"),
+        "PaymentListPage",
+      ),
+    }),
+    createRoute({
+      ...parent,
+      path: "/activity",
+      validateSearch: filters,
+      component: lazyRouteComponent(
+        () => import("@/features/admin/activity"),
+        "ActivityPage",
       ),
     }),
   ]);
