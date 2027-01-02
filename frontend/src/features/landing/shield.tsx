@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 export function Shield() {
   const image = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [active, setActive] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let dispose: (() => void) | undefined;
@@ -21,15 +18,14 @@ export function Shield() {
         ]);
         if (stopped || media.matches) return;
         dispose = scene.mountShield(view, img);
-        setActive(Boolean(dispose));
       } catch {
-        setActive(false);
+        // Keep the static shield if the scene cannot load.
       }
     }
     function refresh() {
       dispose?.();
-      setActive(false);
-      if (!paused) void start();
+      dispose = undefined;
+      void start();
     }
     refresh();
     media.addEventListener("change", refresh);
@@ -38,31 +34,19 @@ export function Shield() {
       media.removeEventListener("change", refresh);
       dispose?.();
     };
-  }, [paused]);
+  }, []);
   return (
-    <>
-      <div className="fg-art" aria-hidden="true">
-        <div className="fg-dial" />
-        <img
-          src="/shield.webp"
-          alt=""
-          ref={image}
-          fetchPriority="high"
-          width="1254"
-          height="1254"
-        />
-        <canvas ref={canvas} />
-      </div>
-      {(active || paused) && (
-        <button
-          className="fg-pause"
-          type="button"
-          onClick={() => setPaused(!paused)}
-          aria-label={paused ? "Phát chuyển động" : "Tạm dừng chuyển động"}
-        >
-          {paused ? <Play size={15} /> : <Pause size={15} />}
-        </button>
-      )}
-    </>
+    <div className="fg-art" aria-hidden="true">
+      <div className="fg-dial" />
+      <img
+        src="/shield.webp"
+        alt=""
+        ref={image}
+        fetchPriority="high"
+        width="1254"
+        height="1254"
+      />
+      <canvas ref={canvas} />
+    </div>
   );
 }

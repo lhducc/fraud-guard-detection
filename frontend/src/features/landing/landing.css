@@ -118,14 +118,12 @@
   font-weight: 530;
   white-space: nowrap;
 }
-.fg-btn:hover,
-.fg-pause:hover {
+.fg-btn:hover {
   transform: translateY(-2px);
   background: #ffffff15;
   border-color: #97ccff;
 }
-.fg-btn:active,
-.fg-pause:active {
+.fg-btn:active {
   transform: scale(0.97);
 }
 .fg-account-links {
@@ -294,13 +292,10 @@
   );
   mask-image: radial-gradient(closest-side, transparent 98.8%, black 99%);
 }
-.fg-scroll,
-.fg-pause {
+.fg-scroll {
   position: absolute;
   bottom: 35px;
   height: 44px;
-}
-.fg-scroll {
   color: #8c9cb3;
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -320,15 +315,6 @@
   height: 6px;
   background: currentColor;
   border-radius: 3px;
-}
-.fg-pause {
-  right: 0;
-  width: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--stroke);
-  display: grid;
-  place-items: center;
-  color: #b9cced;
 }
 .fg-scroll:hover,
 .fg footer a:hover,
@@ -649,9 +635,6 @@
   .fg-scroll {
     display: none;
   }
-  .fg-pause {
-    bottom: 16px;
-  }
   .fg-steps,
   .fg-faq > .wrap,
   .fg-work {
@@ -783,8 +766,5 @@
   .fg * {
     animation: none !important;
     transition: none !important;
-  }
-  .fg-pause {
-    display: none;
   }
 }
