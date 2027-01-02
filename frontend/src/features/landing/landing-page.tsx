@@ -60,7 +60,7 @@ const questions = [
   ],
   [
     "Tôi có thể đăng ký sử dụng chưa?",
-    "Fraud Guard đang trong giai đoạn thử nghiệm giao diện. Bạn có thể thử quy trình rà soát với dữ liệu mẫu. Đăng ký, tải tệp thật và thanh toán chưa mở.",
+    "Fraud Guard đang trong giai đoạn thử nghiệm giao diện. Bạn có thể thử quy trình rà soát với dữ liệu mẫu. Đăng ký và đăng nhập dùng dữ liệu mẫu. Tải tệp thật và thanh toán chưa mở.",
   ],
 ];
 const examples = [
@@ -128,13 +128,16 @@ function Navigation() {
           </a>
         ))}
       </nav>
-      <a
-        className="fg-btn fg-header-cta"
-        href="#ung-dung"
-        onClick={() => setOpen(false)}
-      >
-        Xem demo <ArrowUpRight size={17} />
-      </a>
+      <div className="fg-account-links">
+        <a href="/login">Đăng nhập</a>
+        <a
+          className="fg-btn fg-header-cta"
+          href="/register"
+          onClick={() => setOpen(false)}
+        >
+          Đăng ký <ArrowUpRight size={17} />
+        </a>
+      </div>
       <button
         type="button"
         className="fg-menu"

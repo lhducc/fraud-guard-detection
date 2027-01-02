@@ -7,13 +7,14 @@ import {
   RouterProvider,
   Outlet,
 } from "@tanstack/react-router";
-import { homeRoute, statusRoute } from "@/routes/home";
+import { homeRoute, statusRoute, accountRoutes } from "@/routes/home";
 import "@/styles/globals.css";
 
 const rootRoute = createRootRoute({ component: Outlet });
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     homeRoute(rootRoute),
+    ...accountRoutes(rootRoute),
     statusRoute(rootRoute),
   ]),
 });
