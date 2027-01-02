@@ -2,59 +2,44 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bell,
-  Building2,
   CalendarDays,
-  ChartNoAxesColumnIncreasing,
   ChevronDown,
   CircleHelp,
-  CreditCard,
-  Database,
-  FileText,
-  House,
-  Menu,
   Plus,
   Search,
-  Settings,
-  Users,
   X,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { memberships } from "@/lib/workspace";
 import { Charts } from "./charts";
-import {
-  overview,
-  recent,
-  risks,
-  statuses,
-  money,
-  periods,
-  type Alert,
-} from "./data";
+import { DashboardSidebar } from "./dashboard-sidebar";
+import { overview, recent, statuses, money, periods, type Alert } from "./data";
 import "./dashboard.css";
 
-const links = [
-  ["Tổng quan", House],
-  ["Dữ liệu", Database],
-  ["Phân tích", ChartNoAxesColumnIncreasing],
-  ["Điều tra", Search],
-  ["Báo cáo", FileText],
-  ["Thành viên", Users],
-  ["Thanh toán", CreditCard],
-  ["Cài đặt", Settings],
-] as const;
-function Status({ row }: { row: Alert }) {
-  return (
-    <>
-      <td>
-        <span className={"db-tag risk-" + row.risk}>{risks[row.risk]}</span>
-      </td>
-      <td>
-        <span className={"db-status status-" + row.status}>
-          {statuses[row.status]}
-        </span>
-      </td>
-    </>
-  );
-}
+const statusStyles = ["bg-[#ff9c06]", "bg-[#1689fd]", "bg-[#0ab367]"];
+const selectStyle =
+  "h-9 rounded-md border border-input bg-background text-sm font-medium shadow-xs";
+const choiceStyle =
+  "rounded-md border px-4 py-3 text-left text-sm font-medium hover:bg-accent aria-pressed:border-primary aria-pressed:bg-accent";
+
 function AlertTable({
   rows,
   open,
@@ -63,27 +48,34 @@ function AlertTable({
   open: (row: Alert) => void;
 }) {
   return rows.length ? (
-    <div className="db-table">
-      <table>
-        <thead>
-          <tr>
+    <div className="overflow-hidden rounded-lg border">
+      {/* Phones show each alert as a two-column block instead of a wide row. */}
+      <Table className="tabular-nums max-sm:block">
+        <TableHeader className="bg-muted max-sm:sr-only">
+          <TableRow>
             {[
               "Mã giao dịch",
               "Thời gian",
               "Đối tác",
               "Số tiền",
-              "Rủi ro",
               "Trạng thái",
             ].map((label) => (
-              <th key={label}>{label}</th>
+              <TableHead className="px-4" key={label}>
+                {label}
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="max-sm:block">
           {rows.map((row) => (
-            <tr key={row.id} onClick={() => open(row)}>
-              <td>
+            <TableRow
+              className="cursor-pointer max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:gap-2 max-sm:p-3 max-sm:*:p-0 max-sm:*:even:justify-self-end"
+              key={row.id}
+              onClick={() => open(row)}
+            >
+              <TableCell className="sm:px-4 sm:py-3">
                 <button
+                  className="font-medium hover:underline max-sm:text-primary"
                   onClick={(e) => {
                     e.stopPropagation();
                     open(row);
@@ -91,38 +83,52 @@ function AlertTable({
                 >
                   {row.id}
                 </button>
-              </td>
-              <td>{row.date}</td>
-              <td>{row.party}</td>
-              <td>{money(row.amount)}</td>
-              <Status row={row} />
-            </tr>
+              </TableCell>
+              <TableCell className="text-muted-foreground max-sm:text-xs sm:px-4">
+                {row.date}
+              </TableCell>
+              <TableCell className="max-sm:font-medium sm:px-4">
+                {row.party}
+              </TableCell>
+              <TableCell className="max-sm:font-medium sm:px-4">
+                {money(row.amount)}
+              </TableCell>
+              <TableCell className="sm:px-4">
+                <Badge
+                  variant="outline"
+                  className="gap-1.5 text-muted-foreground"
+                >
+                  <i
+                    className={cn(
+                      "size-2 rounded-full",
+                      statusStyles[row.status],
+                    )}
+                  />
+                  {statuses[row.status]}
+                </Badge>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   ) : (
-    <p className="db-empty">Không có cảnh báo phù hợp.</p>
+    <p className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+      Không có cảnh báo phù hợp.
+    </p>
   );
 }
+
 export function DashboardPage() {
   const [month, setMonth] = useState(12);
   const [workspace, setWorkspace] = useState(0);
   const org = memberships[workspace];
-  const [collapsed, setCollapsed] = useState(false);
-  const [drawer, setDrawer] = useState(false);
   const [panel, setPanel] = useState("");
   const [detail, setDetail] = useState<Alert>();
   const [query, setQuery] = useState("");
-  const [level, setLevel] = useState(-1);
   const modal = useRef<HTMLDialogElement>(null);
-  const menu = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     document.title = "Tổng quan | Fraud Guard";
-    const mobile = window.matchMedia?.("(max-width: 900px)");
-    const resetDrawer = () => setDrawer(false);
-    mobile?.addEventListener("change", resetDrawer);
-    return () => mobile?.removeEventListener("change", resetDrawer);
   }, []);
   if (!org) return null;
   const stats = overview(org.slug, month);
@@ -133,9 +139,7 @@ export function DashboardPage() {
     modal.current?.close();
     setPanel("");
   }
-  function show(name: string, risk = -1) {
-    setDrawer(false);
-    setLevel(risk);
+  function show(name: string) {
     setQuery("");
     setPanel(name);
     if (!modal.current?.open) modal.current?.showModal();
@@ -144,26 +148,19 @@ export function DashboardPage() {
     setDetail(row);
     show("Chi tiết giao dịch");
   }
-  function overviewLink() {
-    setDrawer(false);
-    window.scrollTo(0, 0);
-  }
   function contents() {
     switch (panel) {
       case "Chi tiết giao dịch":
         return (
           detail && (
             <>
-              <h3>
+              <h3 className="font-semibold">
                 {detail.id} · {detail.party}
               </h3>
               <p>
                 {detail.date} · {money(detail.amount)}
               </p>
-              <p>
-                Rủi ro {risks[detail.risk]?.toLowerCase()} ·{" "}
-                {statuses[detail.status]}
-              </p>
+              <p>{statuses[detail.status]}</p>
               <p>
                 Đối chiếu số tiền, người nhận và thời gian giao dịch với chứng
                 từ gốc trước khi kết luận.
@@ -177,7 +174,6 @@ export function DashboardPage() {
       case "Thông báo": {
         const filtered = rows.filter(
           (row) =>
-            (level === -1 || row.risk === level) &&
             (panel !== "Thông báo" || row.status === 0) &&
             (row.id + " " + row.party)
               .toLowerCase()
@@ -185,26 +181,12 @@ export function DashboardPage() {
         );
         return (
           <>
-            <div className="db-filters">
-              <input
-                aria-label="Tìm giao dịch"
-                placeholder="Tìm mã giao dịch hoặc đối tác"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <select
-                aria-label="Mức rủi ro"
-                value={level}
-                onChange={(e) => setLevel(Number(e.target.value))}
-              >
-                <option value={-1}>Tất cả rủi ro</option>
-                {risks.map((risk, i) => (
-                  <option value={i} key={risk}>
-                    {risk}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Input
+              aria-label="Tìm giao dịch"
+              placeholder="Tìm mã giao dịch hoặc đối tác"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <AlertTable rows={filtered} open={inspect} />
           </>
         );
@@ -212,7 +194,7 @@ export function DashboardPage() {
       case "Chọn doanh nghiệp":
         return memberships.map((item, i) => (
           <button
-            className="db-choice"
+            className={choiceStyle}
             key={item.slug}
             aria-pressed={workspace === i}
             onClick={() => {
@@ -227,8 +209,9 @@ export function DashboardPage() {
         return (
           <>
             <p>
-              Chọn tháng để so sánh số giao dịch mỗi ngày với tháng trước. Chọn
-              một mức rủi ro để lọc những cảnh báo gần đây.
+              Chọn tháng để so sánh số giao dịch mỗi ngày với tháng trước. Tỷ lệ
+              bất thường là số giao dịch bị cảnh báo trên tổng số giao dịch được
+              xem xét.
             </p>
             <p>
               Cảnh báo giúp xác định giao dịch cần rà soát. Hãy kiểm tra chứng
@@ -242,9 +225,9 @@ export function DashboardPage() {
           <>
             <p>Minh Anh · {org?.role}</p>
             <p>{org?.company}</p>
-            <a className="db-primary" href="/login">
-              Đăng xuất
-            </a>
+            <Button asChild size="sm">
+              <a href="/login">Đăng xuất</a>
+            </Button>
           </>
         );
       case "Thanh toán":
@@ -259,7 +242,7 @@ export function DashboardPage() {
             <p>{org?.company}</p>
             <p>{org?.slug}.fraudguard.top</p>
             <button
-              className="db-choice"
+              className={choiceStyle}
               onClick={() => show("Chọn doanh nghiệp")}
             >
               Đổi doanh nghiệp
@@ -275,10 +258,10 @@ export function DashboardPage() {
         return (
           <>
             <p>Chọn tệp giao dịch để bắt đầu phân tích.</p>
-            <input type="file" aria-label="Tệp giao dịch" accept=".csv,.xlsx" />
-            <button className="db-primary" disabled>
+            <Input type="file" aria-label="Tệp giao dịch" accept=".csv,.xlsx" />
+            <Button size="sm" className="disabled:cursor-not-allowed" disabled>
               Bắt đầu phân tích
-            </button>
+            </Button>
             <p>Chức năng tải tệp hiện chưa khả dụng.</p>
           </>
         );
@@ -291,87 +274,25 @@ export function DashboardPage() {
     }
   }
   return (
-    <div
-      className={
-        "db" + (collapsed ? " db-compact" : "") + (drawer ? " db-open" : "")
-      }
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && drawer) {
-          setDrawer(false);
-          menu.current?.focus();
-        }
-      }}
-    >
-      {drawer && (
-        <button
-          className="db-cover"
-          aria-label="Đóng điều hướng"
-          onClick={() => setDrawer(false)}
-        />
-      )}
-      <aside className="db-side" id="dashboard-nav">
-        <button className="db-logo" onClick={overviewLink}>
-          <img src="/mark.svg" alt="" />
-          <span>Fraud Guard</span>
-        </button>
-        <button
-          className="db-company"
-          aria-label="Chọn doanh nghiệp"
-          onClick={() => show("Chọn doanh nghiệp")}
-        >
-          <Building2 />
-          <span>{org.company}</span>
-          <ChevronDown />
-        </button>
-        <nav aria-label="Không gian làm việc">
-          {links.map(([label, Icon], i) => (
-            <div key={label}>
-              {i === 5 && <div className="db-group">Tổ chức</div>}
-              <button
-                aria-current={i === 0 ? "page" : undefined}
-                title={label}
-                aria-label={label}
-                onClick={() => (i === 0 ? overviewLink() : show(label))}
-              >
-                <Icon />
-                <span>{label}</span>
-              </button>
-            </div>
-          ))}
-        </nav>
-        <div className="db-bottom">
-          <div className="db-quota">
-            <b>Hạn mức sử dụng</b>
-            <progress value={usage} max="100000" aria-label="Hạn mức sử dụng" />
-            {usage.toLocaleString("vi-VN")} / 100.000 dòng
-          </div>
-          <button
-            className="db-profile"
-            aria-label="Tài khoản"
-            onClick={() => show("Tài khoản")}
-          >
-            <i>MA</i>
-            <span>Minh Anh</span>
-            <ChevronDown />
-          </button>
-        </div>
-      </aside>
-      <div className="db-main" inert={drawer}>
-        <header>
-          <button
-            ref={menu}
-            aria-label="Menu"
-            aria-controls="dashboard-nav"
-            onClick={() =>
-              window.matchMedia("(max-width: 900px)").matches
-                ? setDrawer(true)
-                : setCollapsed(!collapsed)
-            }
-          >
-            <Menu />
-          </button>
-          <div className="db-crumb">
-            <span>Không gian làm việc&nbsp; / &nbsp;</span>Tổng quan
+    <SidebarProvider className="db-theme text-foreground">
+      <DashboardSidebar
+        company={org.company}
+        usage={usage}
+        home={() => window.scrollTo(0, 0)}
+        show={show}
+      />
+      <SidebarInset className="min-w-0">
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-4 lg:gap-2 lg:px-6">
+          <SidebarTrigger className="-ml-1" aria-label="Menu" />
+          <Separator
+            orientation="vertical"
+            className="mx-2 data-[orientation=vertical]:h-4"
+          />
+          <div className="flex-1 truncate text-sm font-medium">
+            <span className="font-normal text-muted-foreground max-sm:hidden">
+              Không gian làm việc&nbsp; / &nbsp;
+            </span>
+            Tổng quan
           </div>
           {(
             [
@@ -380,20 +301,30 @@ export function DashboardPage() {
               ["Thông báo", Bell],
             ] as const
           ).map(([name, Icon]) => (
-            <button key={name} aria-label={name} onClick={() => show(name)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              key={name}
+              aria-label={name}
+              onClick={() => show(name)}
+            >
               <Icon />
               {name === "Thông báo" && rows.some((r) => r.status === 0) && (
-                <i />
+                <i className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#ee2338] ring-2 ring-background" />
               )}
-            </button>
+            </Button>
           ))}
         </header>
-        <main>
-          <div className="db-title">
-            <h1>Tổng quan</h1>
-            <label>
-              <CalendarDays />
+        <div className="@container/main flex flex-1 flex-col gap-4 p-4 md:gap-6 lg:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="mr-auto text-2xl font-semibold tracking-tight max-sm:w-full">
+              Tổng quan
+            </h1>
+            <label className="relative flex items-center max-sm:flex-auto [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:size-4 [&_svg]:text-muted-foreground">
+              <CalendarDays className="left-3" />
               <select
+                className={cn(selectStyle, "w-full appearance-none pr-8 pl-9")}
                 aria-label="Tháng báo cáo"
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
@@ -404,56 +335,70 @@ export function DashboardPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown />
+              <ChevronDown className="right-3" />
             </label>
-            <button
-              className="db-primary"
+            <Button
+              size="sm"
+              className="max-sm:flex-auto"
               onClick={() => show("Phân tích mới")}
             >
               <Plus />
               Phân tích mới
-            </button>
+            </Button>
           </div>
           {stats ? (
             <Charts
               stats={stats}
               month={month}
-              filter={(risk) => show("Cảnh báo gần đây", risk)}
+              openAlerts={() => show("Cảnh báo gần đây")}
             />
           ) : (
-            <section className="db-card db-empty">
+            <Card className="block p-10 text-center text-sm text-muted-foreground shadow-xs">
               Chưa có dữ liệu giao dịch trong tháng {month}.
-            </section>
+            </Card>
           )}
-          <section className="db-card db-recent">
-            <div className="db-line">
-              <h2>Cảnh báo gần đây</h2>
-              <button onClick={() => show("Cảnh báo gần đây")}>
-                Xem tất cả <ArrowRight size={18} />
-              </button>
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Cảnh báo gần đây</h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => show("Cảnh báo gần đây")}
+              >
+                Xem tất cả <ArrowRight />
+              </Button>
             </div>
             <AlertTable rows={rows.slice(0, 4)} open={inspect} />
           </section>
-        </main>
-      </div>
+        </div>
+      </SidebarInset>
       <dialog
         ref={modal}
+        className="m-auto w-[min(92vw,52rem)] rounded-lg border bg-background text-foreground shadow-lg backdrop:bg-black/50"
         aria-labelledby="db-modal-title"
         onCancel={() => setPanel("")}
         onClick={(e) => {
           if (e.target === modal.current) close();
         }}
       >
-        <div className="db-modal">
-          <div className="db-line">
-            <h2 id="db-modal-title">{panel}</h2>
-            <button onClick={close} aria-label="Đóng">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 text-sm sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold" id="db-modal-title">
+              {panel}
+            </h2>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-my-2 -mr-2"
+              onClick={close}
+              aria-label="Đóng"
+            >
               <X />
-            </button>
+            </Button>
           </div>
           {contents()}
         </div>
       </dialog>
-    </div>
+    </SidebarProvider>
   );
 }

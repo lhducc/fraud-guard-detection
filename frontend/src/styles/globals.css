@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@custom-variant dark (&:is(.dark *));
+
 body {
   @apply bg-muted text-foreground antialiased;
   font-family: system-ui, sans-serif;

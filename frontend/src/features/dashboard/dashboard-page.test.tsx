@@ -8,7 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { test, expect, vi, afterEach } from "vitest";
 import { accountRoutes, dashboardRoute } from "@/routes/home";
-import { overview, periods } from "./data";
+import { overview, periods, recent } from "./data";
 
 vi.mock("./charts", () => ({
   Charts: ({ stats }: { stats: { total: number } }) => <p>{stats.total}</p>,
@@ -82,4 +82,20 @@ test("chart daily values add up to the selected month's total", () => {
       data.total,
     );
   }
+});
+test("anomaly figures match the alerts listed for each month", () => {
+  const ids = new Set<string>();
+  const expected = [147, 114, 98];
+  periods.forEach((month, index) => {
+    const data = overview("an-phat", month)!;
+    const alerts = recent("an-phat", month);
+    expect(alerts).toHaveLength(expected[index]!);
+    expect(data.count).toBe(alerts.length);
+    expect(data.count).toBeLessThan(data.total);
+    expect(data.amount).toBe(alerts.reduce((sum, a) => sum + a.amount, 0));
+    const dates = alerts.map((a) => a.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    alerts.forEach((a) => ids.add(a.id));
+  });
+  expect(ids.size).toBe(147 + 114 + 98);
 });
