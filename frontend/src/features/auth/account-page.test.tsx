@@ -84,7 +84,7 @@ test("returns from password recovery with empty password", async () => {
   expect(screen.getByLabelText("Mật khẩu")).toHaveValue("");
   await fill("Mật khẩu", "example1");
   await click("Đăng nhập");
-  expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true });
+  expect(navigate).toHaveBeenCalledWith({ to: "/analyst", replace: true });
 });
 test("blocks local login and invitation shortcuts outside development", async () => {
   vi.stubEnv("DEV", false);

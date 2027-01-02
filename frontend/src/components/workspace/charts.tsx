@@ -12,7 +12,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { format, money, type overview } from "./data";
+import { format, money } from "@/lib/format";
+import type { overview } from "@/lib/transactions";
 type Stats = NonNullable<ReturnType<typeof overview>>;
 const anomalyColor = "#ef3f50";
 const normalColor = "#368ce4";

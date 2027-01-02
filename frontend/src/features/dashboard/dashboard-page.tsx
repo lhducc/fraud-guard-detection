@@ -29,9 +29,16 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { memberships } from "@/lib/workspace";
-import { Charts } from "./charts";
+import { Charts } from "@/components/workspace/charts";
+import { money } from "@/lib/format";
+import {
+  overview,
+  recent,
+  statuses,
+  periods,
+  type Alert,
+} from "@/lib/transactions";
 import { DashboardSidebar } from "./dashboard-sidebar";
-import { overview, recent, statuses, money, periods, type Alert } from "./data";
 import "@/styles/workspace.css";
 
 const statusStyles = ["bg-[#ff9c06]", "bg-[#1689fd]", "bg-[#0ab367]"];

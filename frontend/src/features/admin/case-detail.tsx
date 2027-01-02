@@ -24,8 +24,8 @@ import {
   type VerificationCase,
 } from "./cases";
 import { useAdmin } from "./store";
-import { Decision, History, Section } from "./parts";
-import { formatTime } from "./shared";
+import { Decision, History, Section } from "@/components/workspace/parts";
+import { formatTime } from "@/lib/format";
 import { StateBadge } from "./state-badge";
 
 const results: Record<Result, { icon: LucideIcon; color: string }> = {

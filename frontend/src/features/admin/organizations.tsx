@@ -2,6 +2,13 @@ import { Link, useParams } from "@tanstack/react-router";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { stateOf } from "./cases";
 import {
+  organizationActions,
+  paymentStates,
+  workspaceState,
+  type OrganizationAction,
+} from "./platform";
+import { useAdmin } from "./store";
+import {
   BackLink,
   Decision,
   EmptyList,
@@ -15,16 +22,10 @@ import {
   rowStyle,
   Section,
   useFilters,
-} from "./parts";
-import {
-  organizationActions,
-  paymentStates,
-  workspaceState,
-  type OrganizationAction,
-} from "./platform";
-import { format, formatDate, money } from "./shared";
-import { StateBadge, Status } from "./state-badge";
-import { useAdmin } from "./store";
+  Status,
+} from "@/components/workspace/parts";
+import { format, formatDate, money } from "@/lib/format";
+import { StateBadge } from "./state-badge";
 
 const textLink = "text-primary hover:underline";
 

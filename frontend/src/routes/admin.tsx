@@ -5,13 +5,9 @@ import {
   type AnyRootRoute,
 } from "@tanstack/react-router";
 import { viewNames } from "@/features/admin/cases";
+import { textSearch } from "./filters";
 
-const text = (value: unknown) =>
-  value === undefined ? undefined : String(value as string);
-const filters = (search: Record<string, unknown>) => ({
-  state: text(search.state),
-  q: text(search.q),
-});
+const filters = textSearch("state", "q");
 const organizations = () => import("@/features/admin/organizations");
 const plans = () => import("@/features/admin/plans");
 

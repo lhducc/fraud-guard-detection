@@ -1,6 +1,4 @@
 export const statuses = ["Chờ xử lý", "Đang xem xét", "Đã xác minh"] as const;
-export const format = (n: number) => n.toLocaleString("vi-VN");
-export const money = (n: number) => format(n) + " ₫";
 
 const entries = [
   ["Minh Phát", 45, 0, "14:32"],

@@ -26,7 +26,7 @@ import {
   type PlanAction,
   type PlanValues,
 } from "./platform";
-import type { Event } from "./shared";
+import { type Event } from "@/components/workspace/parts";
 
 export type LogEntry = Event & { key: string; target: string; to: string };
 /** Every write returns false when it was not saved. */

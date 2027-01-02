@@ -6,7 +6,7 @@ import { Organization, type Company } from "./organization";
 import "./account.css";
 
 import { useNavigate } from "@tanstack/react-router";
-import { memberships, owner, type Workspace } from "@/lib/workspace";
+import { homeOf, memberships, owner, type Workspace } from "@/lib/workspace";
 const titles = {
   login: "Đăng nhập",
   register: "Tạo tài khoản",
@@ -144,7 +144,7 @@ function AccountPage({ start }: { start: "register" | "login" }) {
             case "login":
               // TODO(API): auth.login - Authenticate and restore the active workspace
               if (invited) go("invite");
-              else void navigate({ to: "/dashboard", replace: true });
+              else void navigate({ to: homeOf(memberships[0]), replace: true });
               break;
             case "register":
               // TODO(API): auth.register - Register the account and request email verification

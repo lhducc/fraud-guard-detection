@@ -1,5 +1,7 @@
 import type { VerificationCase } from "./cases";
-import { adminActor, day, type Choice, type Event } from "./shared";
+import { adminActor } from "./actors";
+import { day } from "@/lib/format";
+import { type Choice, type Event } from "@/components/workspace/parts";
 
 export type Plan = {
   id: string;

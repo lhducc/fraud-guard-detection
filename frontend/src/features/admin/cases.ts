@@ -1,12 +1,6 @@
-import {
-  adminActor,
-  day,
-  formatDate,
-  formatTime,
-  systemActor,
-  type Choice,
-  type Event,
-} from "./shared";
+import { adminActor, systemActor } from "./actors";
+import { day, formatDate, formatTime } from "@/lib/format";
+import { type Choice, type Event } from "@/components/workspace/parts";
 
 export type CaseStatus =
   "review" | "info" | "waiting" | "verified" | "rejected" | "revoked";

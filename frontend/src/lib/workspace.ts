@@ -11,3 +11,6 @@ export const memberships: Workspace[] = import.meta.env.DEV
       { company: "Công ty Hoàng Gia", slug: "hoang-gia", role: owner },
     ]
   : [];
+/** Owners manage the organization. Analysts work in their own area. */
+export const homeOf = (workspace?: Workspace) =>
+  workspace?.role === owner ? "/dashboard" : "/analyst";

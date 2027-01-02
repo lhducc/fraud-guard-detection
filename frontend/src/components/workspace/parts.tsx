@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { formatTime, type Choice, type Event } from "./shared";
+import { formatTime } from "@/lib/format";
+
+export type Event = {
+  at: number;
+  actor: string;
+  title: string;
+  reason?: string;
+};
+/** A decision someone can take, with the wording around it. */
+export type Choice = {
+  label: string;
+  event: string;
+  field: string;
+  required: boolean;
+  /** The business can read the reason. */
+  shared?: boolean;
+  danger?: boolean;
+};
+
+export function Status({ label, dot }: { label: string; dot: string }) {
+  return (
+    <Badge variant="outline" className="gap-1.5 text-muted-foreground">
+      <i className={cn("size-2 rounded-full", dot)} />
+      {label}
+    </Badge>
+  );
+}
 
 export function PageTitle({
   children,
@@ -145,12 +172,15 @@ export function Decision<Name extends string>({
   choices,
   submit,
   empty,
+  audience,
 }: {
   title: string;
   target: string;
   choices: (Choice & { name: Name; warning?: string })[];
   submit: (name: Name, reason: string) => boolean;
   empty?: string;
+  /** Who can read the reason, when it is not the platform team. */
+  audience?: string;
 }) {
   const [open, setOpen] = useState<Name>();
   const [reason, setReason] = useState("");
@@ -213,9 +243,10 @@ export function Decision<Name extends string>({
               }}
             />
             <p id="reason-note" className="text-xs text-muted-foreground">
-              {choice.shared
-                ? "Doanh nghiệp sẽ thấy nội dung này."
-                : "Chỉ quản trị viên thấy nội dung này."}
+              {audience ??
+                (choice.shared
+                  ? "Doanh nghiệp sẽ thấy nội dung này."
+                  : "Chỉ quản trị viên thấy nội dung này.")}
             </p>
             <p
               id="reason-error"

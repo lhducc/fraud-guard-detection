@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { paymentStates, type PaymentState } from "./platform";
+import { useAdmin } from "./store";
 import {
   EmptyList,
   FilterBar,
@@ -8,11 +10,9 @@ import {
   rowLink,
   rowStyle,
   useFilters,
-} from "./parts";
-import { paymentStates, type PaymentState } from "./platform";
-import { formatTime, money } from "./shared";
-import { Status } from "./state-badge";
-import { useAdmin } from "./store";
+  Status,
+} from "@/components/workspace/parts";
+import { formatTime, money } from "@/lib/format";
 
 export function PaymentListPage() {
   const { payments, organizations, plans } = useAdmin();

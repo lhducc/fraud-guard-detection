@@ -12,6 +12,7 @@ import {
   type VerificationCase,
   type View,
 } from "./cases";
+import { useAdmin } from "./store";
 import {
   EmptyList,
   FilterBar,
@@ -20,9 +21,8 @@ import {
   rowLink,
   rowStyle,
   useFilters,
-} from "./parts";
+} from "@/components/workspace/parts";
 import { StateBadge } from "./state-badge";
-import { useAdmin } from "./store";
 
 /** Late cases first, then the ones waiting longest. */
 const byUrgency = (a: VerificationCase, b: VerificationCase) =>

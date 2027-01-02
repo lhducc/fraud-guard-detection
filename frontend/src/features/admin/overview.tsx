@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { stateOf } from "./cases";
-import { PageTitle, Section } from "./parts";
-import { format, formatTime, money } from "./shared";
 import { useAdmin } from "./store";
-import { TargetList, useTasks } from "./tasks";
+import { PageTitle, Section } from "@/components/workspace/parts";
+import { format, formatTime, money } from "@/lib/format";
+import { TargetList } from "@/components/workspace/target-list";
+import { useTasks } from "./tasks";
 
 const more =
   "flex items-center gap-1 text-sm font-medium text-primary hover:underline [&_svg]:size-4";

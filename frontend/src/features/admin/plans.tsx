@@ -7,6 +7,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { planActions, type Plan, type PlanAction } from "./platform";
+import { useAdmin } from "./store";
 import {
   BackLink,
   Decision,
@@ -17,11 +19,9 @@ import {
   rowLink,
   rowStyle,
   Section,
-} from "./parts";
-import { planActions, type Plan, type PlanAction } from "./platform";
-import { format, money } from "./shared";
-import { Status } from "./state-badge";
-import { useAdmin } from "./store";
+  Status,
+} from "@/components/workspace/parts";
+import { format, money } from "@/lib/format";
 
 const sale = (plan: Plan) =>
   plan.selling

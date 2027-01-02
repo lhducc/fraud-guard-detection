@@ -8,9 +8,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { test, expect, vi, afterEach } from "vitest";
 import { accountRoutes, dashboardRoute } from "@/routes/home";
-import { overview, periods, recent } from "./data";
+import { overview, periods, recent } from "@/lib/transactions";
 
-vi.mock("./charts", () => ({
+vi.mock("@/components/workspace/charts", () => ({
   Charts: ({ stats }: { stats: { total: number } }) => <p>{stats.total}</p>,
 }));
 afterEach(() => {
@@ -28,15 +28,9 @@ function mount(path: string) {
   render(<RouterProvider router={router} />);
   return router;
 }
-test("login opens dashboard and switching organization clears prior results", async () => {
+test("switching organization clears prior results", async () => {
   const user = userEvent.setup();
-  const router = mount("/login");
-  await user.type(
-    await screen.findByLabelText("Email", {}, { timeout: 5000 }),
-    "minh@example.com",
-  );
-  await user.type(screen.getByLabelText("Mật khẩu"), "example1");
-  await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+  mount("/dashboard");
   expect(
     await screen.findByRole(
       "heading",
@@ -44,7 +38,6 @@ test("login opens dashboard and switching organization clears prior results", as
       { timeout: 5000 },
     ),
   ).toBeVisible();
-  expect(router.state.location.pathname).toBe("/dashboard");
   // jsdom does not implement native dialog methods.
   const dialog = document.querySelector("dialog")!;
   dialog.showModal = () => {

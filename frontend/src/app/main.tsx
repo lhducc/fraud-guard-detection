@@ -14,6 +14,7 @@ import {
   accountRoutes,
 } from "@/routes/home";
 import { adminRoute } from "@/routes/admin";
+import { analystRoute } from "@/routes/analyst";
 import "@/styles/globals.css";
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -22,6 +23,7 @@ const router = createRouter({
     homeRoute(rootRoute),
     dashboardRoute(rootRoute),
     adminRoute(rootRoute),
+    analystRoute(rootRoute),
     ...accountRoutes(rootRoute),
     statusRoute(rootRoute),
   ]),

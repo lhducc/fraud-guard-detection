@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useAdmin } from "./store";
 import {
   EmptyList,
   FilterBar,
@@ -8,9 +9,9 @@ import {
   rowLink,
   rowStyle,
   useFilters,
-} from "./parts";
-import { adminActor, formatTime, systemActor } from "./shared";
-import { useAdmin } from "./store";
+} from "@/components/workspace/parts";
+import { adminActor, systemActor } from "./actors";
+import { formatTime } from "@/lib/format";
 
 // TODO(API): activity.list - Load the append-only platform log with the acting administrator
 export function ActivityPage() {
