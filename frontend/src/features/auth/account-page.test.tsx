@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { test, expect, vi, beforeEach, afterEach } from "vitest";
 import { LoginPage, RegisterPage } from "./account-page";
 
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 beforeEach(() => {
+  navigate.mockClear();
   vi.stubGlobal("scrollTo", vi.fn());
 });
 afterEach(() => {
@@ -81,10 +84,7 @@ test("returns from password recovery with empty password", async () => {
   expect(screen.getByLabelText("Mật khẩu")).toHaveValue("");
   await fill("Mật khẩu", "example1");
   await click("Đăng nhập");
-  expect(screen.getByText("an-phat.fraudguard.top")).toBeVisible();
-  await click("Chọn doanh nghiệp");
-  await click("Công ty Hoàng Gia Chủ doanh nghiệp");
-  expect(screen.getByText("hoang-gia.fraudguard.top")).toBeVisible();
+  expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true });
 });
 test("blocks local login and invitation shortcuts outside development", async () => {
   vi.stubEnv("DEV", false);
@@ -97,5 +97,6 @@ test("blocks local login and invitation shortcuts outside development", async ()
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "tạm thời không khả dụng",
   );
+  expect(navigate).not.toHaveBeenCalled();
   expect(screen.queryByText("Không gian làm việc")).not.toBeInTheDocument();
 });
