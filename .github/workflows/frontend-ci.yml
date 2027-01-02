@@ -23,6 +23,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Report pending API integrations
+        run: pnpm api:pending
       - run: pnpm build
       - run: pnpm lint
       - run: pnpm exec prettier --check src

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Building2, ChevronRight, Info } from "lucide-react";
+import { ArrowLeft, Building2, ChevronRight } from "lucide-react";
 import { Credentials, type Mode, type Profile } from "./credentials";
 import { Next } from "./next";
 import { Organization, type Company } from "./organization";
@@ -7,15 +7,17 @@ import "./account.css";
 
 const owner = "Chủ doanh nghiệp";
 type Workspace = { company: string; slug: string; role: string };
-const sample: [Workspace, Workspace] = [
-  {
-    company: "Công ty An Phát",
-    slug: "an-phat",
-    role: "Chuyên viên phân tích",
-  },
-  { company: "Công ty Hoàng Gia", slug: "hoang-gia", role: owner },
-];
-const invitedEmail = "minhanh@example.com";
+// TODO(API): organizations.list - Load memberships for the signed-in account
+const memberships: Workspace[] = import.meta.env.DEV
+  ? [
+      {
+        company: "Công ty An Phát",
+        slug: "an-phat",
+        role: "Chuyên viên phân tích",
+      },
+      { company: "Công ty Hoàng Gia", slug: "hoang-gia", role: owner },
+    ]
+  : [];
 const titles = {
   login: "Đăng nhập",
   register: "Tạo tài khoản",
@@ -23,7 +25,6 @@ const titles = {
   reset: "Mật khẩu mới",
   verify: "Xác thực email",
   recovery: "Xác thực email",
-  done: "Đã thử đặt lại mật khẩu",
   organization: "Thông tin doanh nghiệp",
   invite: "Lời mời tham gia",
   choose: "Chọn doanh nghiệp",
@@ -41,15 +42,14 @@ function Verification({
   back: () => void;
 }) {
   const [code, setCode] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [invalid, setInvalid] = useState(false);
-  const expected = String(123456 + (attempt % 876544));
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (code === expected) next();
+        // TODO(API): auth.verify - Verify the code for registration or recovery
+        if (import.meta.env.DEV && /^\d{6}$/.test(code)) next();
         else setInvalid(true);
       }}
     >
@@ -65,7 +65,7 @@ function Verification({
           maxLength={6}
           placeholder="6 chữ số"
           aria-invalid={invalid}
-          aria-describedby="hint code-error"
+          aria-describedby="code-error"
           value={code}
           onChange={(e) => {
             setCode(e.target.value);
@@ -73,10 +73,7 @@ function Verification({
           }}
         />
         <p id="code-error" role="alert">
-          {invalid ? "Mã chưa đúng. Hãy nhập mã mẫu mới nhất." : ""}
-        </p>
-        <p id="hint" role="status">
-          {attempt ? "Mã mẫu mới" : "Mã mẫu"} <strong>{expected}</strong>
+          {invalid ? "Nhập đủ 6 chữ số." : ""}
         </p>
       </div>
       <Next>Xác nhận</Next>
@@ -87,7 +84,8 @@ function Verification({
         <button
           type="button"
           onClick={() => {
-            setAttempt(attempt + 1);
+            // TODO(API): auth.resend - Request another verification code
+            document.getElementById("otp")?.focus();
             setCode("");
             setInvalid(false);
           }}
@@ -100,15 +98,18 @@ function Verification({
 }
 
 function AccountPage({ start }: { start: "register" | "login" }) {
+  // TODO(API): invitations.resolve - Resolve an invitation and its intended recipient
   const invited =
-    new URLSearchParams(window.location.search).get("invite") === "demo";
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get("invite") === "an-phat";
+  const [unavailable, setUnavailable] = useState(false);
   const [step, go] = useState<Step>(start);
   const [profile, setProfile] = useState<Profile>({
-    email: invited ? invitedEmail : "",
+    email: invited ? "minhanh@example.com" : "",
     name: "",
   });
   const [company, setCompany] = useState<Company>();
-  const [active, setActive] = useState(sample[0]);
+  const [active, setActive] = useState<Workspace | undefined>(memberships[0]);
   const [joined, setJoined] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -119,12 +120,15 @@ function AccountPage({ start }: { start: "register" | "login" }) {
   const workspaces = [
     ...(company ? [{ ...company, role: owner }] : []),
     ...(start === "login"
-      ? sample.slice(invited && !joined ? 1 : 0)
+      ? memberships.slice(invited && !joined ? 1 : 0)
       : joined
-        ? [sample[0]]
+        ? memberships.slice(0, 1)
         : []),
   ];
-  function open(item: (typeof sample)[number]) {
+  // TODO(API): auth.logout - End the session and clear account-scoped data
+  const logout = <a href="/login">Đăng xuất</a>;
+  function open(item: Workspace) {
+    // TODO(API): organizations.select - Verify membership and load the active workspace
     setActive(item);
     go("workspace");
   }
@@ -137,21 +141,33 @@ function AccountPage({ start }: { start: "register" | "login" }) {
         invited={invited}
         forgot={(email) => {
           setProfile({ ...profile, email });
+          setUnavailable(false);
           go("forgot");
         }}
         submit={(value) => {
+          if (!import.meta.env.DEV) {
+            setUnavailable(true);
+            return;
+          }
           setProfile(value);
-          go(
-            mode === "login"
-              ? invited
-                ? "invite"
-                : "choose"
-              : mode === "register"
-                ? "verify"
-                : mode === "forgot"
-                  ? "recovery"
-                  : "done",
-          );
+          switch (mode) {
+            case "login":
+              // TODO(API): auth.login - Authenticate and restore the active workspace
+              go(invited ? "invite" : "workspace");
+              break;
+            case "register":
+              // TODO(API): auth.register - Register the account and request email verification
+              go("verify");
+              break;
+            case "forgot":
+              // TODO(API): auth.recover - Request a password recovery code
+              go("recovery");
+              break;
+            case "reset":
+              // TODO(API): auth.reset - Set a new password after verification
+              go("login");
+              break;
+          }
         }}
       />
     );
@@ -176,18 +192,12 @@ function AccountPage({ start }: { start: "register" | "login" }) {
               <a
                 href={
                   (login ? "/register" : "/login") +
-                  (invited ? "?invite=demo" : "")
+                  (invited ? "?invite=an-phat" : "")
                 }
               >
                 {login ? "Đăng ký" : "Đăng nhập"}
               </a>
             </div>
-            <a
-              className="account-invite"
-              href={invited ? "/" + step : "?invite=demo"}
-            >
-              {invited ? "Hủy lời mời mẫu" : "Thử lời mời mẫu"}
-            </a>
           </>
         );
       }
@@ -196,7 +206,14 @@ function AccountPage({ start }: { start: "register" | "login" }) {
           <>
             <p>Nhập email tài khoản để nhận mã đặt lại mật khẩu.</p>
             {credentials(step)}
-            <button onClick={() => go("login")}>Về đăng nhập</button>
+            <button
+              onClick={() => {
+                setUnavailable(false);
+                go("login");
+              }}
+            >
+              Về đăng nhập
+            </button>
           </>
         );
       case "verify":
@@ -223,31 +240,30 @@ function AccountPage({ start }: { start: "register" | "login" }) {
             {credentials(step)}
           </>
         );
-      case "done":
-        return (
-          <>
-            <p>Bạn đã hoàn tất mô phỏng. Mật khẩu thật không thay đổi.</p>
-            <Next onClick={() => go("login")}>Về đăng nhập</Next>
-          </>
-        );
       case "invite":
         return (
           <>
             <p>
               {profile.email} được mời tham gia{" "}
-              <strong>{sample[0].company}</strong> với vai trò{" "}
-              <strong>{sample[0].role}</strong>.
+              <strong>{memberships[0]?.company}</strong> với vai trò{" "}
+              <strong>{memberships[0]?.role}</strong>.
             </p>
             <Next
               onClick={() => {
-                setJoined(true);
-                open(sample[0]);
+                // TODO(API): invitations.accept - Accept and load the assigned membership
+                if (memberships[0]) {
+                  setJoined(true);
+                  open(memberships[0]);
+                }
               }}
             >
               Chấp nhận lời mời
             </Next>
             <button
-              onClick={() => go(start === "login" ? "choose" : "organization")}
+              onClick={() => {
+                // TODO(API): invitations.decline - Decline the pending invitation
+                go(start === "login" ? "choose" : "organization");
+              }}
             >
               Từ chối lời mời
             </button>
@@ -263,6 +279,7 @@ function AccountPage({ start }: { start: "register" | "login" }) {
             <Organization
               initial={company}
               submit={(value) => {
+                // TODO(API): organizations.save - Create or update the organization
                 setCompany(value);
                 open({ ...value, role: owner });
               }}
@@ -295,10 +312,12 @@ function AccountPage({ start }: { start: "register" | "login" }) {
                 Tạo doanh nghiệp mới
               </Next>
             )}
-            <a href="/login">Đăng xuất</a>
+            {logout}
           </>
         );
       case "workspace":
+        if (!active) return null;
+        // TODO(API): transactions.list - Load transactions for the active workspace
         return (
           <>
             <p>
@@ -324,12 +343,13 @@ function AccountPage({ start }: { start: "register" | "login" }) {
                 </>
               )}
             </div>
-            <a className="account-submit" href="/#ung-dung">
-              Xem giao dịch mẫu
-            </a>
+            <details className="account-transactions">
+              <summary>Xem giao dịch</summary>
+              <p>Chưa có giao dịch nào.</p>
+            </details>
             <div className="label-row">
               <button onClick={() => go("choose")}>Chọn doanh nghiệp</button>
-              <a href="/login">Đăng xuất</a>
+              {logout}
             </div>
           </>
         );
@@ -361,13 +381,11 @@ function AccountPage({ start }: { start: "register" | "login" }) {
             {titles[step]}
           </h1>
           {content()}
-          <div className="account-note">
-            <Info size={16} />
-            <span>
-              Bản thử giao diện. Chỉ dùng thông tin mẫu. Hệ thống không gửi
-              email hay lưu mật khẩu.
-            </span>
-          </div>
+          {unavailable && (
+            <p role="alert">
+              Dịch vụ tài khoản tạm thời không khả dụng. Vui lòng thử lại sau.
+            </p>
+          )}
         </div>
       </section>
     </main>

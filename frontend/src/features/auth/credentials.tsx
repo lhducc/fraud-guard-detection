@@ -56,9 +56,7 @@ function schema(mode: Mode) {
               .string()
               .min(
                 creating ? 8 : 1,
-                creating
-                  ? "Dùng ít nhất 8 ký tự cho bản thử."
-                  : "Nhập mật khẩu.",
+                creating ? "Dùng ít nhất 8 ký tự." : "Nhập mật khẩu.",
               ),
       confirmation: creating
         ? z.string().min(1, "Nhập lại mật khẩu.")

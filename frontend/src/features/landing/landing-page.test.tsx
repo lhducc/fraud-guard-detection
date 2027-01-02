@@ -8,6 +8,14 @@ vi.mock("./shield", () => ({ Shield: () => null }));
 test("keeps review decisions separate when switching between sample alerts", async () => {
   const user = userEvent.setup();
   render(<LandingPage />);
+  expect(screen.getByRole("link", { name: "Bắt đầu ngay" })).toHaveAttribute(
+    "href",
+    "/register",
+  );
+  expect(screen.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+    "href",
+    "/login",
+  );
   const click = (name: RegExp) =>
     user.click(screen.getByRole("button", { name }));
   await click(/Đánh dấu đã xem/);
