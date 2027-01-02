@@ -5,19 +5,8 @@ import { Next } from "./next";
 import { Organization, type Company } from "./organization";
 import "./account.css";
 
-const owner = "Chủ doanh nghiệp";
-type Workspace = { company: string; slug: string; role: string };
-// TODO(API): organizations.list - Load memberships for the signed-in account
-const memberships: Workspace[] = import.meta.env.DEV
-  ? [
-      {
-        company: "Công ty An Phát",
-        slug: "an-phat",
-        role: "Chuyên viên phân tích",
-      },
-      { company: "Công ty Hoàng Gia", slug: "hoang-gia", role: owner },
-    ]
-  : [];
+import { useNavigate } from "@tanstack/react-router";
+import { memberships, owner, type Workspace } from "@/lib/workspace";
 const titles = {
   login: "Đăng nhập",
   register: "Tạo tài khoản",
@@ -102,6 +91,7 @@ function AccountPage({ start }: { start: "register" | "login" }) {
   const invited =
     import.meta.env.DEV &&
     new URLSearchParams(window.location.search).get("invite") === "an-phat";
+  const navigate = useNavigate();
   const [unavailable, setUnavailable] = useState(false);
   const [step, go] = useState<Step>(start);
   const [profile, setProfile] = useState<Profile>({
@@ -153,7 +143,8 @@ function AccountPage({ start }: { start: "register" | "login" }) {
           switch (mode) {
             case "login":
               // TODO(API): auth.login - Authenticate and restore the active workspace
-              go(invited ? "invite" : "workspace");
+              if (invited) go("invite");
+              else void navigate({ to: "/dashboard", replace: true });
               break;
             case "register":
               // TODO(API): auth.register - Register the account and request email verification
