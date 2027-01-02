@@ -1,6 +1,6 @@
 # Fraud Guard Detection
 
-Java 25 / Spring Boot 4 and React / Vite / TypeScript share a contract in this monorepo. The foundation page checks connectivity. Business endpoints are pending review.
+Java 25 / Spring Boot 4 and React / Vite / TypeScript share a contract in this monorepo. The public landing page and local sample review work with the frontend alone. Visit [/status](http://localhost:5173/status) to check backend connectivity. Business endpoints are pending review.
 
 - Start with [AGENTS.md](AGENTS.md).
 - Shared project context: [fraud-guard-detection-context](https://github.com/lhducc/fraud-guard-detection-context).
