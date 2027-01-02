@@ -32,7 +32,7 @@ import { memberships } from "@/lib/workspace";
 import { Charts } from "./charts";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { overview, recent, statuses, money, periods, type Alert } from "./data";
-import "./dashboard.css";
+import "@/styles/workspace.css";
 
 const statusStyles = ["bg-[#ff9c06]", "bg-[#1689fd]", "bg-[#0ab367]"];
 const selectStyle =

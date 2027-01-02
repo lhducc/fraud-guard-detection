@@ -13,6 +13,7 @@ import {
   statusRoute,
   accountRoutes,
 } from "@/routes/home";
+import { adminRoute } from "@/routes/admin";
 import "@/styles/globals.css";
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -20,6 +21,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([
     homeRoute(rootRoute),
     dashboardRoute(rootRoute),
+    adminRoute(rootRoute),
     ...accountRoutes(rootRoute),
     statusRoute(rootRoute),
   ]),
