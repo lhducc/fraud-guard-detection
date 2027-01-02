@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   Outlet,
@@ -7,17 +7,22 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import {
+  Bell,
   Building2,
+  ChevronDown,
+  CircleHelp,
   ClipboardCheck,
   CreditCard,
   FolderCheck,
   History,
   House,
-  LogOut,
   Package,
   ScanSearch,
+  Search,
   type LucideIcon,
 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -37,6 +42,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { stateOf, viewNames, viewOf, views, type View } from "./cases";
+import { AdminPanel, type Panel } from "./panels";
+import { adminActor, format } from "./shared";
+import { useTasks } from "./tasks";
 import { AdminContext, useAdmin, useAdminStore } from "./store";
 import "@fontsource-variable/geist";
 import "@/styles/workspace.css";
@@ -97,7 +105,14 @@ function useIsCurrent() {
       : path.startsWith(item.to) && (!item.view || item.view === view);
 }
 
-function AdminSidebar() {
+function AdminSidebar({ show }: { show: (panel: Panel) => void }) {
+  // TODO(API): admin.profile - Display the signed-in administrator's name
+  const { organizations, plans } = useAdmin();
+  const allowance = organizations.reduce(
+    (sum, o) => sum + (plans.find((p) => p.id === o.planId)?.rows ?? 0),
+    0,
+  );
+  const used = organizations.reduce((sum, o) => sum + o.rowsUsed, 0);
   const { setOpenMobile } = useSidebar();
   const href = useLocation({ select: (l) => l.href });
   const isCurrent = useIsCurrent();
@@ -163,17 +178,36 @@ function AdminSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
+        <div className="grid gap-2 p-2 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
+          <b className="text-sm font-medium">Hạn mức toàn nền tảng</b>
+          <progress
+            className="h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-sidebar-border [&::-moz-progress-bar]:bg-[#85d5ff] [&::-webkit-progress-bar]:bg-sidebar-border [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[#85d5ff]"
+            value={used}
+            max={allowance || 1}
+            aria-label="Hạn mức toàn nền tảng"
+          />
+          <span>
+            {format(used)} / {format(allowance)} dòng
+          </span>
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              asChild
-              tooltip={tip("Đăng xuất")}
-              className="max-md:h-10"
+              size="lg"
+              aria-label="Tài khoản"
+              tooltip={tip("Tài khoản")}
+              onClick={() => {
+                setOpenMobile(false);
+                show("Tài khoản");
+              }}
             >
-              <a href="/login">
-                <LogOut />
-                <span>Đăng xuất</span>
-              </a>
+              <Avatar className="rounded-lg">
+                <AvatarFallback className="rounded-lg bg-[#cde7ff] font-semibold text-[#104587]">
+                  QT
+                </AvatarFallback>
+              </Avatar>
+              <span className="truncate font-medium">{adminActor}</span>
+              <ChevronDown className="ml-auto group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -196,12 +230,42 @@ function Breadcrumb() {
   );
 }
 
+function HeaderActions({ show }: { show: (panel: Panel) => void }) {
+  const waiting = useTasks().length;
+  const actions: [Panel, LucideIcon][] = [
+    ["Tìm kiếm", Search],
+    ["Trợ giúp", CircleHelp],
+    ["Thông báo", Bell],
+  ];
+  return actions.map(([name, Icon]) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="relative max-md:size-11"
+      key={name}
+      aria-label={
+        name === "Thông báo" && waiting
+          ? `Thông báo, ${waiting} việc cần xử lý`
+          : name
+      }
+      title={name}
+      onClick={() => show(name)}
+    >
+      <Icon />
+      {name === "Thông báo" && waiting > 0 && (
+        <i className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#ee2338] ring-2 ring-background" />
+      )}
+    </Button>
+  ));
+}
+
 export function AdminLayout() {
   const store = useAdminStore();
+  const [panel, setPanel] = useState<Panel>();
   return (
     <AdminContext value={store}>
       <SidebarProvider className="db-theme text-foreground">
-        <AdminSidebar />
+        <AdminSidebar show={setPanel} />
         <SidebarInset className="min-w-0">
           <header className="flex h-12 shrink-0 items-center gap-1 border-b px-4 lg:gap-2 lg:px-6">
             <SidebarTrigger className="-ml-1" aria-label="Menu" />
@@ -210,11 +274,13 @@ export function AdminLayout() {
               className="mx-2 data-[orientation=vertical]:h-4"
             />
             <Breadcrumb />
+            <HeaderActions show={setPanel} />
           </header>
           <div className="@container/main flex flex-1 flex-col gap-4 p-4 md:gap-6 lg:p-6">
             <Outlet />
           </div>
         </SidebarInset>
+        <AdminPanel panel={panel} close={() => setPanel(undefined)} />
       </SidebarProvider>
     </AdminContext>
   );

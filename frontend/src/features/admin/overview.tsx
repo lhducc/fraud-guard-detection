@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronRight } from "lucide-react";
-import { isLate, stateOf } from "./cases";
+import { ArrowRight } from "lucide-react";
+import { stateOf } from "./cases";
 import { PageTitle, Section } from "./parts";
 import { format, formatTime, money } from "./shared";
 import { useAdmin } from "./store";
+import { TargetList, useTasks } from "./tasks";
 
 const more =
   "flex items-center gap-1 text-sm font-medium text-primary hover:underline [&_svg]:size-4";
@@ -38,19 +39,7 @@ export function OverviewPage() {
       { state: "paid" },
     ],
   ] as const;
-  const tasks = [
-    ...cases.filter((c) => isLate(c)).map((c) => ["Quá hạn nộp giấy tờ", c]),
-    ...cases
-      .filter((c) => stateOf(c) === "flagged")
-      .map((c) => ["Cần điều tra", c]),
-    ...cases
-      .filter((c) => stateOf(c) === "review")
-      .map((c) => ["Chờ duyệt", c]),
-    ...cases
-      .filter((c) => stateOf(c) === "pending")
-      .map((c) => ["Chờ hậu kiểm", c]),
-  ] as [string, (typeof cases)[number]][];
-  const pending = payments.filter((p) => p.state === "pending").length;
+  const tasks = useTasks();
   const groups = [
     ...plans.map((p) => ({
       name: p.name,
@@ -79,51 +68,10 @@ export function OverviewPage() {
       </div>
       <div className="grid items-start gap-4 @4xl/main:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Section title="Cần xử lý">
-          {tasks.length || pending ? (
-            <ul className="-my-3 divide-y">
-              {tasks.map(([label, item]) => (
-                <li key={item.id}>
-                  <Link
-                    to="/admin/verifications/$caseId"
-                    params={{ caseId: item.id }}
-                    className="group flex items-center justify-between gap-4 py-3"
-                  >
-                    <span>
-                      <span className="block font-medium text-primary group-hover:underline">
-                        {item.declared.legalName}
-                      </span>
-                      <span className="text-muted-foreground">{label}</span>
-                    </span>
-                    <ChevronRight
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              ))}
-              {pending > 0 && (
-                <li>
-                  <Link
-                    to="/admin/payments"
-                    search={{ state: "pending" }}
-                    className="group flex items-center justify-between gap-4 py-3"
-                  >
-                    <span>
-                      <span className="block font-medium text-primary group-hover:underline">
-                        {pending} khoản thanh toán
-                      </span>
-                      <span className="text-muted-foreground">
-                        Chờ đối soát
-                      </span>
-                    </span>
-                    <ChevronRight
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              )}
-            </ul>
+          {tasks.length ? (
+            <div className="-my-3">
+              <TargetList items={tasks} />
+            </div>
           ) : (
             <p className="text-muted-foreground">
               Không còn việc nào cần xử lý.

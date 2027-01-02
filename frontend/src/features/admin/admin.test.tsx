@@ -152,3 +152,29 @@ test("overview figures match the lists they open", async () => {
   expect(card).toHaveAttribute("href", expect.stringContaining("state=review"));
   expect(initialCases().filter((c) => stateOf(c) === "review")).toHaveLength(2);
 }, 10000);
+
+test("header search and notifications open the matching record", async () => {
+  const user = userEvent.setup();
+  const router = mount("/admin");
+  await user.click(
+    await screen.findByRole("button", { name: "Tìm kiếm" }, slow),
+  );
+  const search = screen.getByLabelText("Từ khóa");
+  await user.type(search, "không có đâu");
+  expect(screen.getByText(/Không có kết quả/)).toBeVisible();
+  await user.clear(search);
+  await user.type(search, "HS-0243");
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("link", { name: /Bắc Hà/ }),
+  );
+  await screen.findByRole("heading", { name: /Bắc Hà/ }, slow);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await user.click(screen.getByRole("button", { name: /^Thông báo, 6 việc/ }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("link", { name: /Việt Tân/ }),
+  );
+  await screen.findByRole("heading", { name: /Việt Tân/ }, slow);
+  expect(router.state.location.pathname).toBe("/admin/verifications/HS-0239");
+  await user.click(screen.getByRole("button", { name: "Tài khoản" }));
+  expect(screen.getByRole("link", { name: "Đăng xuất" })).toBeVisible();
+}, 20000);
