@@ -18,9 +18,11 @@ const organization = z.object({
     )
     .max(63, "Tối đa 63 ký tự.")
     .refine(
+      // TODO(API): organizations.address - Check workspace address availability
       (v) =>
+        !import.meta.env.DEV ||
         !["app", "api", "admin", "www", "an-phat", "hoang-gia"].includes(v),
-      "Tên này đã được dùng trong bản mẫu.",
+      "Tên này đã được dùng.",
     ),
   currency: z.string(),
   zone: z.string(),

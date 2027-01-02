@@ -8,6 +8,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   window.history.replaceState({}, "", "/");
 });
 function actions() {
@@ -20,7 +21,7 @@ function actions() {
   };
 }
 
-test("verifies registration and checks workspace address before preview", async () => {
+test("verifies registration and checks workspace address before opening the workspace", async () => {
   const { user, click, fill } = actions();
   render(<RegisterPage />);
   await fill("Họ và tên", "Anh");
@@ -32,11 +33,12 @@ test("verifies registration and checks workspace address before preview", async 
   await fill("Xác nhận mật khẩu", "1");
   await click("Tạo tài khoản");
   await click("Gửi lại mã");
-  await fill("Mã xác thực", "123456");
+  expect(screen.queryByText(/Mã mẫu/)).not.toBeInTheDocument();
+  await fill("Mã xác thực", "12abcd");
   await click("Xác nhận");
-  expect(screen.getByRole("alert")).toHaveTextContent("Mã chưa đúng");
+  expect(screen.getByRole("alert")).toHaveTextContent("Nhập đủ 6 chữ số");
   await user.clear(screen.getByLabelText("Mã xác thực"));
-  await fill("Mã xác thực", "123457");
+  await fill("Mã xác thực", "019234");
   await click("Xác nhận");
   await fill("Tên doanh nghiệp", "Minh An");
   await user.selectOptions(
@@ -54,7 +56,7 @@ test("verifies registration and checks workspace address before preview", async 
 });
 
 test("invited member confirms the assigned role", async () => {
-  window.history.replaceState({}, "", "/login?invite=demo");
+  window.history.replaceState({}, "", "/login?invite=an-phat");
   const { click, fill } = actions();
   render(<LoginPage />);
   expect(screen.getByLabelText("Email")).toHaveAttribute("readonly");
@@ -64,7 +66,7 @@ test("invited member confirms the assigned role", async () => {
   expect(screen.getByText("Chuyên viên phân tích")).toBeVisible();
 });
 
-test("returns from simulated password recovery with empty password", async () => {
+test("returns from password recovery with empty password", async () => {
   const { click, fill } = actions();
   render(<LoginPage />);
   await fill("Email", "anh@example.com");
@@ -75,10 +77,25 @@ test("returns from simulated password recovery with empty password", async () =>
   await fill("Mật khẩu mới", "example1");
   await fill("Xác nhận mật khẩu", "example1");
   await click("Đặt lại mật khẩu");
-  await click("Về đăng nhập");
+
   expect(screen.getByLabelText("Mật khẩu")).toHaveValue("");
   await fill("Mật khẩu", "example1");
   await click("Đăng nhập");
+  expect(screen.getByText("an-phat.fraudguard.top")).toBeVisible();
+  await click("Chọn doanh nghiệp");
   await click("Công ty Hoàng Gia Chủ doanh nghiệp");
   expect(screen.getByText("hoang-gia.fraudguard.top")).toBeVisible();
+});
+test("blocks local login and invitation shortcuts outside development", async () => {
+  vi.stubEnv("DEV", false);
+  window.history.replaceState({}, "", "/login?invite=an-phat");
+  const { click, fill } = actions();
+  render(<LoginPage />);
+  await fill("Email", "anh@example.com");
+  await fill("Mật khẩu", "example1");
+  await click("Đăng nhập");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "tạm thời không khả dụng",
+  );
+  expect(screen.queryByText("Không gian làm việc")).not.toBeInTheDocument();
 });

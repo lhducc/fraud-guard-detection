@@ -35,7 +35,6 @@
 }
 .account-logo,
 .account-back,
-.account-note,
 .account-submit,
 .account-option,
 .label-row,
@@ -190,9 +189,7 @@
 .account p:empty {
   display: none;
 }
-.account p[role="status"] {
-  margin-top: 8px;
-}
+
 .account-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -216,25 +213,17 @@
   background: #072f61;
   text-decoration: none;
 }
-.account-switch,
-.account-invite {
+.account-switch {
   text-align: center;
   font-size: 14px;
 }
-.account-panel .account-invite {
-  margin-top: -10px;
-  font-weight: 500;
+.account-transactions summary {
+  cursor: pointer;
+  color: #0b509e;
+  font-weight: 600;
 }
-.account-note {
-  border-top: 1px solid #e0e8f3;
-  padding-top: 18px;
-  color: #566982;
-  font-size: 13px;
-  align-items: start;
-}
-.account-note svg {
-  flex: none;
-  margin-top: 2px;
+.account-transactions p {
+  margin-top: 8px;
 }
 .account-option,
 .account-summary {

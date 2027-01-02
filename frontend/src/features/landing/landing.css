@@ -395,12 +395,12 @@
 .fg-textlink:hover {
   transform: translateX(4px);
 }
-.fg-demo {
+.fg-review {
   background: #edf4fc;
   color: #0a2342;
   min-height: 100svh;
 }
-.fg-demo .fg-kicker {
+.fg-review .fg-kicker {
   color: #104785;
 }
 .fg-window {

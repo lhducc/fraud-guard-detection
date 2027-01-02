@@ -55,12 +55,12 @@ const questions = [
     "Không. Ví dụ, hai giao dịch giống nhau có thể là hai đợt thanh toán theo hợp đồng. Kế toán cần đối chiếu chứng từ trước khi kết luận.",
   ],
   [
-    "Bản demo có sử dụng dữ liệu của tôi?",
-    "Bản demo chạy ngay trong trình duyệt bằng ba tình huống giả lập. Bạn không cần tải tệp, nhập thông tin doanh nghiệp hay kết nối tài khoản ngân hàng.",
+    "Khi nào nên kiểm tra một khoản chi trùng lặp?",
+    "Hãy kiểm tra khi hai lần thanh toán có cùng người nhận, số tiền và mã hóa đơn. Đối chiếu ngày ghi sổ với lịch thanh toán trước khi liên hệ đối tác.",
   ],
   [
-    "Tôi có thể đăng ký sử dụng chưa?",
-    "Fraud Guard đang trong giai đoạn thử nghiệm giao diện. Bạn có thể thử quy trình rà soát với dữ liệu mẫu. Đăng ký và đăng nhập dùng dữ liệu mẫu. Tải tệp thật và thanh toán chưa mở.",
+    "Làm sao để bắt đầu cùng đội ngũ?",
+    "Tạo tài khoản bằng email công việc, xác thực email rồi điền thông tin doanh nghiệp. Nếu đã được mời, hãy mở liên kết trong email để vào đúng không gian làm việc.",
   ],
 ];
 const examples = [
@@ -88,7 +88,7 @@ const examples = [
     party: "Tân Việt",
     amount: "7.250.000",
     date: "27/12 · 02:15",
-    note: "Lệnh chuyển tiền lúc 02:15 nằm ngoài khung giờ 08:00 – 18:00 của doanh nghiệp mẫu.",
+    note: "Lệnh chuyển tiền lúc 02:15 nằm ngoài khung giờ 08:00 – 18:00 của doanh nghiệp.",
     check: "Kiểm tra lịch thanh toán tự động và người phê duyệt lệnh.",
   },
 ];
@@ -153,24 +153,26 @@ function Navigation() {
   );
 }
 
-function Demo() {
+function TransactionReview() {
   const [current, setCurrent] = useState(examples[0]!);
   const [reviewed, setReviewed] = useState<string[]>([]);
   const marked = reviewed.includes(current.id);
   return (
-    <section id="ung-dung" className="fg-section fg-demo">
+    <section id="ung-dung" className="fg-section fg-review">
       <div className="wrap">
-        <p className="fg-kicker">Bản demo tương tác</p>
+        <p className="fg-kicker">Ứng dụng trong kế toán</p>
         <h2>Khoản chi nào cần xem lại?</h2>
         <div className="fg-window">
           <div className="fg-bar">
             <span>
               <SearchCheck size={20} /> Rà soát giao dịch
             </span>
-            <small>Dữ liệu mẫu</small>
+            <small>
+              {reviewed.length}/{examples.length} đã xem
+            </small>
           </div>
           <div className="fg-work">
-            <div className="fg-list" aria-label="Tình huống mẫu">
+            <div className="fg-list" aria-label="Giao dịch cần rà soát">
               {examples.map((item) => (
                 <button
                   type="button"
@@ -252,8 +254,8 @@ export function LandingPage() {
                 đối chiếu từng khoản chi với dữ liệu gốc.
               </p>
               <div className="fg-actions">
-                <a href="#ung-dung" className="fg-btn fg-primary">
-                  Thử phân tích <ArrowUpRight size={20} />
+                <a href="/register" className="fg-btn fg-primary">
+                  Bắt đầu ngay <ArrowUpRight size={20} />
                 </a>
                 <a href="#quy-trinh" className="fg-btn">
                   Cách hoạt động <ArrowDown size={17} />
@@ -284,11 +286,11 @@ export function LandingPage() {
               ))}
             </div>
             <a className="fg-textlink" href="#ung-dung">
-              Thử với dữ liệu mẫu <ArrowRight size={18} />
+              Xem cách rà soát <ArrowRight size={18} />
             </a>
           </div>
         </section>
-        <Demo />
+        <TransactionReview />
         <section className="fg-section fg-faq" id="hoi-dap">
           <div className="wrap">
             <div>

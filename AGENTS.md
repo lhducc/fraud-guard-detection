@@ -20,6 +20,15 @@ Use confirmed, current decisions without asking the user to repeat them. Ask onl
 
 ## Documentation and API
 
+### Frontend integration
+
+- Maintain one product implementation per flow. Edit the existing routes, forms and components in place. Keep customer copy free of development labels, sample credentials and simulation controls.
+- Connect available operations through the agreed contract. For missing operations use empty states, minimal local data or development-only navigation in the same flow. No separate frontend, mock server or duplicate service. Never fall back to local success after a real request fails.
+- Guard local authentication and verification shortcuts with `import.meta.env.DEV`. Fail closed in production. Never grant real access, persist credentials, or claim a message, payment or write succeeded without server confirmation.
+- At each pending boundary add a standalone `// TODO(API): area.action - required behavior` with a unique stable key. From frontend run `pnpm api:pending` before handoff. Remove the marker and fallback together only after integration and verification. Use the generated report instead of maintaining a second list.
+
+### Project conventions
+
 - Backend modules must use Controller → Service interface → ServiceImpl → Repository, including simple CRUD. Never inject implementations or repositories into controllers. Run the architecture tests with Maven verify.
 - Frontend code lives by feature. Use shared tokens and Storybook components. Read the relevant guide and approved business rules before implementing features.
 

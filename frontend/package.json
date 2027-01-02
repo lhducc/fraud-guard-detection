@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "scripts": {
+    "api:pending": "node scripts/api-pending.mjs",
     "api:generate": "openapi-typescript ../api/openapi.yaml -o src/api/generated/schema.ts",
     "dev": "pnpm api:generate && vite",
     "build": "pnpm api:generate && tsc --noEmit && vite build",
